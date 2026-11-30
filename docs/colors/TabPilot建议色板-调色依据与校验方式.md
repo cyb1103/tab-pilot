@@ -143,4 +143,4 @@ Edge 把 9 个色的明度压进 **L\*43–50 这条窄带**，人眼只剩色�
 
 实现中的色值统一维护在 `src/core/color-themes.js`。Firefox、Chrome、Edge 原生浅 / 深主题分别取分析页 FFL / FFD、CHL / CHD、EWL / EWD；Edge 原生使用 Windows 基准，macOS 采样保留作对照。增强对比取 RL / RD，“经典”取 TPL。主题只影响页内标识和设置页色块 / 预览，不改变原生群组的颜色枚举。
 
-Firefox、Chrome、Edge 构建默认分别为 `firefox-light`、`chrome-light`、`vivid-light`。配置中的 `colorTheme` 可选，缺省时采用当前构建默认；显式选择随保存和配置导入导出保留。所有主题固定明暗，不自动跟随系统。
+Firefox、Chrome、Edge 构建默认分别为 `firefox-light`、`chrome-light`、`edge-light`。配置中的 `colorTheme` 可选，缺省时采用当前构建默认；显式选择随保存和配置导入导出保留。所有主题固定明暗，不自动跟随系统。

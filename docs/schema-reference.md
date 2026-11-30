@@ -52,6 +52,8 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 
 配置页可将域名 / IP 简写扩写为完整模式，但 JSON 字段的校验只检查非空字符串，不保证每项都能命中实际网站。手工编写文件时应使用完整通配模式，不依赖配置页扩写。它与 `titleRule.rules[].urlPattern` 的正则语法不同。
 
+当前匹配引擎将末尾路径 `/*` 解释为“路径本身或下级路径”：`https://example.com/foo/*` 同时匹配 `/foo`、`/foo/`、`/foo/bar`、`/foo?x=1` 和 `/foo#section`，但不匹配 `/foobar`。该处理也适用于已有配置，无需改写规则或升级 schema；非末尾 `/*` 及查询参数、片段中的斜杠保持原有字面量 / 通配语义。
+
 ### 页面内标识 `highlight`
 
 | 字段 | 类型 | 默认 / 约束 |
@@ -103,7 +105,7 @@ schema 2 新增的图标行为：
 
 可选枚举：`firefox-light`、`firefox-dark`、`chrome-light`、`chrome-dark`、`edge-light`、`edge-dark`、`vivid-light`、`vivid-dark`、`classic`。`vivid-*` 为 Edge 增强对比主题，`classic` 保留历史固定色板；所有主题固定明暗，不自动跟随系统。色值以 `src/core/color-themes.js` 为准。
 
-字段缺省时，Firefox / Chrome / Edge 构建分别采用 `firefox-light` / `chrome-light` / `vivid-light`，已有无该字段的配置同样按目标默认值解释；显式选择随保存、导出和替换导入保留。追加导入只追加规则组，保留本机主题。新增可选字段不改变 schemaVersion 2。
+字段缺省时，Firefox / Chrome / Edge 构建分别采用 `firefox-light` / `chrome-light` / `edge-light`，已有无该字段的配置同样按目标默认值解释；显式选择随保存、导出和替换导入保留。追加导入只追加规则组，保留本机主题。新增可选字段不改变 schemaVersion 2。
 
 `colorTheme` 也可以引用 `customColorThemes` 中的主题 `id`。自定义主题支持多套独立配色，`id` 必须是非空字符串、在数组内唯一且不能与内置主题标识重复；`name` 为非空名称，不随界面语言翻译。`colors` 必须包含 `grey/blue/red/yellow/green/pink/purple/cyan/orange` 九个槽位，每个值为六位十六进制 `#RRGGBB`。缺失颜色、非法色值或不存在的主题引用会被拒绝。
 
