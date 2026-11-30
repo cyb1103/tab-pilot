@@ -23,7 +23,7 @@ test('权限合并为去重并集，普通字段覆盖，输入不变', () => {
 test('三个声明式目标包含编译目标、主题和独立产物，Firefox 字段不泄露', () => {
   assert.deepEqual(Object.keys(TARGETS), ['firefox', 'chrome', 'edge']);
   assert.deepEqual(Object.fromEntries(Object.entries(TARGETS).map(([target, config]) => [target, config.theme])),
-    { firefox: 'firefox-light', chrome: 'chrome-light', edge: 'vivid-light' });
+    { firefox: 'firefox-light', chrome: 'chrome-light', edge: 'edge-light' });
   const names = new Set();
   for (const [target, config] of Object.entries(TARGETS)) {
     assert.ok(config.build);

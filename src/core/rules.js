@@ -27,6 +27,7 @@ function escapeRegExpChar(ch) {
  * 与浏览器 match pattern 对齐的一处特例：主机名以 `*.` 开头时
  * （如 `*://*.github.com/*`），按规范同时匹配裸域名与所有子域名，
  * 所以 `https://github.com/` 也能命中。
+ * 末尾路径 `/*` 同时包含路径本身及其子路径，允许路径本身带查询参数或片段。
  */
 function globToRegExp(pattern) {
   if (typeof pattern !== 'string' || pattern.trim() === '') {
@@ -37,9 +38,16 @@ function globToRegExp(pattern) {
 
   const schemeEnd = pattern.indexOf('://');
   const hostBegin = schemeEnd === -1 ? -1 : schemeEnd + 3;
+  const pathBegin = hostBegin === -1 ? 0 : pattern.indexOf('/', hostBegin);
+  const optionalPathSuffix = pattern.endsWith('/*') && pathBegin !== -1 &&
+    !/[?#]/.test(pattern.slice(pathBegin, -2));
 
   let source = '^';
   for (let i = 0; i < pattern.length; i += 1) {
+    if (optionalPathSuffix && i === pattern.length - 2) {
+      source += '(?:/.*)?(?:[?#].*)?';
+      break;
+    }
     // 主机名开头的 "*." 视为“可选子域名”，与 match pattern 语义一致
     if (i === hostBegin && pattern.startsWith('*.', i)) {
       source += '(?:.*\\.)?';

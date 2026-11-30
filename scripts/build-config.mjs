@@ -4,7 +4,7 @@ export const TARGETS = {
     output: version => `tabpilot-${version}-firefox.zip` },
   chrome: { manifest: 'manifest.chrome.json', build: 'chrome116', theme: 'chrome-light', colorLabels: 'standard',
     output: version => `tabpilot-${version}-chrome.zip` },
-  edge: { manifest: 'manifest.edge.json', build: 'chrome116', theme: 'vivid-light', colorLabels: 'edge',
+  edge: { manifest: 'manifest.edge.json', build: 'chrome116', theme: 'edge-light', colorLabels: 'edge',
     output: version => `tabpilot-${version}-edge.zip` }
 };
 

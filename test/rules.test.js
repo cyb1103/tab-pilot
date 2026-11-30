@@ -74,6 +74,23 @@ test('globToRegExp：空模式抛错', () => {
   assert.throws(() => globToRegExp(''), TypeError);
 });
 
+test('路径末尾 /* 包含无尾斜杠的路径本身、参数、片段及子路径，保留路径边界', () => {
+  const patterns = expandPattern('https://example.com/foo');
+  const current = rule('path', patterns);
+  for (const path of ['/foo', '/foo/', '/foo/bar', '/foo?x=1', '/foo#section', '/foo?x=1#section', '/foo/bar?q=1']) {
+    const url = `https://example.com${path}`;
+    assert.equal(globToRegExp(patterns[0]).test(url), true, path);
+    assert.equal(match(tab(1, url), [current]).ruleId, 'path');
+    assert.equal(matchedPatternOf(current, url), patterns[0]);
+  }
+  for (const url of ['https://example.com/foobar', 'https://example.com/foo-bar', 'https://example.com/fo', 'https://example.com.evil/foo']) {
+    assert.equal(match(tab(1, url), [current]), null, url);
+  }
+  assert.equal(globToRegExp('https://example.com/foo').test('https://example.com/foo/'), false, '精确路径仍按字面量匹配');
+  assert.equal(globToRegExp('https://example.com/foo/*/edit').test('https://example.com/foo/edit'), false, '中间的斜杠不变成可选');
+  assert.equal(globToRegExp('https://example.com/foo?next=/*').test('https://example.com/foo?next='), false, '查询参数中的斜杠仍按字面量匹配');
+});
+
 test('多路径：同一规则内任意一条匹配即命中', () => {
   const multi = rule('multi', ['*://gitlab.com/*', '*://gitee.com/*', '*://*.github.com/*'], {
     name: '代码'

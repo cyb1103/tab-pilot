@@ -1214,16 +1214,19 @@ function createHighlightSection(rule) {
       commit();
     }
   );
-  borderBlock.append(borderLabel, borderChecks, widthField, borderOpacity);
+  const borderNums = document.createElement('div');
+  borderNums.className = 'highlight-nums';
+  borderNums.append(widthField, borderOpacity);
+  borderBlock.append(borderLabel, borderChecks, borderNums);
 
   // banner
   const bannerBlock = document.createElement('div');
   bannerBlock.className = 'highlight-block';
   const bannerLabel = document.createElement('span');
   bannerLabel.className = 'block-label';
-  bannerLabel.textContent = 'Banner（显示规则组名，四个角为斜向）';
+  bannerLabel.textContent = '组名标识（四个角为斜向）';
   const bannerChecks = document.createElement('div');
-  bannerChecks.className = 'checks';
+  bannerChecks.className = 'checks banner-checks';
   const positionNames = {
     top: '上',
     right: '右',
@@ -1279,7 +1282,10 @@ function createHighlightSection(rule) {
   bannerBlock.append(bannerLabel, bannerChecks, bannerNums);
 
   body.append(borderBlock, bannerBlock);
-  const parts = [preview.box, toggleLabel];
+  const previewCard = document.createElement('div');
+  previewCard.className = 'global-switch-card highlight-preview-card';
+  previewCard.append(toggleLabel, preview.box);
+  const parts = [previewCard];
   if (warning) parts.push(warning);
   parts.push(body);
   section.append(...parts);
@@ -1729,10 +1735,10 @@ function createColorThemeBlock() {
   const hint = document.createElement('p');
   hint.id = 'color-theme-description';
   hint.className = 'hint small';
-  hint.textContent = '仅影响页内边框、标识和配置页预览，不改变浏览器标签页群组的颜色。主题明暗由此处固定选择，不随网页或系统主题自动切换。';
+  hint.textContent = '仅影响页内边框、标识和配置页预览，不改变浏览器标签页群组的颜色。';
   const note = document.createElement('p');
   note.className = 'hint small';
-  note.textContent = '增强对比主题以 Edge 色相为基础，其中粉色槽位调整为警示红；经典保留原有配色。原生色板是采样参考，无法保证与所有浏览器主题精确一致。';
+  note.textContent = 'Edge 增强对比主题以 Edge 色相为基础，增强不同分组颜色的区分度.';
   const swatches = document.createElement('div');
   swatches.className = 'theme-swatches';
   const activeCustom = customTheme(state.colorTheme, state.customColorThemes);
@@ -1740,7 +1746,7 @@ function createColorThemeBlock() {
   controls.className = 'theme-actions';
   const copy = document.createElement('button');
   copy.type = 'button';
-  copy.textContent = t('复制为自定义主题');
+  copy.textContent = t('复制');
   copy.addEventListener('click', () => {
     const source = customTheme(state.colorTheme, state.customColorThemes) || Store.COLOR_THEMES[state.colorTheme];
     const name = source.name || t(source.label);
@@ -1753,41 +1759,77 @@ function createColorThemeBlock() {
   });
   const selectorRow = document.createElement('div');
   selectorRow.className = 'theme-selector-row';
-  selectorRow.append(label, copy);
-  if (activeCustom) {
-    const nameLabel = document.createElement('label');
-    nameLabel.className = 'field';
-    nameLabel.append(document.createTextNode(t('自定义主题名')));
-    const name = document.createElement('input');
-    name.type = 'text';
-    name.value = activeCustom.name;
-    name.required = true;
-    name.addEventListener('input', () => {
-      activeCustom.name = name.value;
-      select.options[select.selectedIndex].textContent = `${t('[自定义]')} ${name.value}`;
-      syncDirtyState();
+  const rename = document.createElement('button');
+  rename.type = 'button';
+  rename.textContent = t('重命名');
+  rename.disabled = !activeCustom;
+  let editingName = false;
+  rename.addEventListener('click', () => {
+    if (!activeCustom || editingName) return;
+    editingName = true;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'theme-name-input';
+    input.value = activeCustom.name;
+    input.setAttribute('aria-label', t('自定义主题名'));
+    const finish = commit => {
+      if (!editingName) return;
+      editingName = false;
+      if (commit && input.value.trim()) {
+        activeCustom.name = input.value.trim();
+        select.options[select.selectedIndex].textContent = `${t('[自定义]')} ${activeCustom.name}`;
+        syncDirtyState();
+      }
+      label.replaceChildren(document.createTextNode(t('页内标识主题')), select);
+    };
+    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      event.preventDefault();
+      finish(event.key === 'Enter');
+      select.focus();
     });
-    nameLabel.append(name);
-    controls.append(nameLabel);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'danger';
-    remove.textContent = t('删除自定义主题');
-    remove.addEventListener('click', () => {
-      if (!window.confirm(t('删除当前自定义主题？将恢复浏览器默认主题。'))) return;
-      state.customColorThemes = state.customColorThemes.filter(theme => theme.id !== activeCustom.id);
-      state.colorTheme = Store.DEFAULT_COLOR_THEME;
-      renderList();
-      renderGlobalDetail();
-    });
-    controls.append(remove);
-  }
+    label.replaceChildren(document.createTextNode(t('自定义主题名')), input);
+    input.focus();
+    input.select();
+  });
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'danger';
+  remove.textContent = t('删除');
+  remove.disabled = !activeCustom;
+  remove.addEventListener('click', () => {
+    if (!activeCustom) return;
+    if (!window.confirm(t('删除当前自定义主题？将恢复浏览器默认主题。'))) return;
+    state.customColorThemes = state.customColorThemes.filter(theme => theme.id !== activeCustom.id);
+    state.colorTheme = Store.DEFAULT_COLOR_THEME;
+    renderList();
+    renderGlobalDetail();
+  });
+  controls.append(copy, rename, remove);
+  selectorRow.append(label, controls);
+  let copyFeedback = null;
+  let copyFeedbackTimer = null;
+  const showCopyFeedback = (value, x, y, failed) => {
+    copyFeedback?.remove();
+    clearTimeout(copyFeedbackTimer);
+    const feedback = document.createElement('div');
+    feedback.className = `theme-copy-feedback${failed ? ' error' : ''}`;
+    feedback.setAttribute('role', 'status');
+    feedback.textContent = `${t(failed ? '复制色值失败，请重试' : '色值已复制')} ${value}`;
+    block.append(feedback);
+    const rect = feedback.getBoundingClientRect();
+    feedback.style.left = `${Math.max(8, Math.min(x + 12, window.innerWidth - rect.width - 8))}px`;
+    feedback.style.top = `${Math.max(8, Math.min(y + 12, window.innerHeight - rect.height - 8))}px`;
+    copyFeedback = feedback;
+    copyFeedbackTimer = setTimeout(() => { feedback.remove(); }, 3000);
+  };
   const refreshSwatches = () => {
     swatches.replaceChildren();
     for (const color of Store.GROUP_COLORS) {
       const item = document.createElement('div');
       item.className = 'theme-swatch';
-      const dot = document.createElement(activeCustom ? 'input' : 'span');
+      const dot = document.createElement(activeCustom ? 'input' : 'button');
       dot.className = 'swatch';
       dot.style.background = colorHex(color);
       const text = document.createElement('span');
@@ -1799,42 +1841,31 @@ function createColorThemeBlock() {
         dot.value = colorHex(color);
         dot.setAttribute('aria-label', t(COLOR_LABEL[color]));
         dot.title = t('点击编辑颜色');
-        const hex = document.createElement('input');
-        hex.type = 'text';
-        hex.className = 'theme-hex';
-        hex.value = dot.value.slice(1);
-        hex.placeholder = 'RRGGBB';
-        hex.maxLength = 7;
-        hex.spellcheck = false;
-        hex.setAttribute('aria-label', `${t(COLOR_LABEL[color])} HEX`);
-        hex.setAttribute('aria-invalid', 'false');
-        const updateColor = value => {
-          activeCustom.colors[color] = value;
-          dot.value = value;
-          dot.style.background = value;
-          hex.setAttribute('aria-invalid', 'false');
+        dot.addEventListener('input', () => {
+          activeCustom.colors[color] = dot.value;
+          dot.style.background = dot.value;
           renderList();
           syncDirtyState();
-        };
-        dot.addEventListener('input', () => {
-          updateColor(dot.value);
-          hex.value = dot.value.slice(1);
         });
-        hex.addEventListener('input', () => {
-          const value = hex.value.trim();
-          if (/^#?[0-9a-f]{6}$/i.test(value)) updateColor(`#${value.replace(/^#/, '').toLowerCase()}`);
-          else hex.setAttribute('aria-invalid', 'true');
-        });
-        hex.addEventListener('blur', () => {
-          hex.value = activeCustom.colors[color].slice(1);
-          hex.setAttribute('aria-invalid', 'false');
-        });
-        item.append(dot, text, hex);
       } else {
-        dot.setAttribute('aria-hidden', 'true');
-        text.textContent = `${t(COLOR_LABEL[color])} ${colorHex(color)}`;
-        item.append(dot, text);
+        dot.type = 'button';
+        dot.title = t('点击复制色值');
+        dot.setAttribute('aria-label', `${t(COLOR_LABEL[color])} · ${t('点击复制色值')}`);
+        dot.addEventListener('click', async event => {
+          const value = colorHex(color);
+          const rect = dot.getBoundingClientRect();
+          const x = event.detail === 0 ? rect.left + rect.width / 2 : event.clientX;
+          const y = event.detail === 0 ? rect.bottom : event.clientY;
+          try {
+            await navigator.clipboard.writeText(value);
+            showCopyFeedback(value, x, y, false);
+          } catch {
+            showCopyFeedback(value, x, y, true);
+          }
+        });
+        text.textContent = t(COLOR_LABEL[color]);
       }
+      item.append(dot, text);
       item.title = color;
       swatches.append(item);
     }
@@ -1846,7 +1877,6 @@ function createColorThemeBlock() {
   });
   refreshSwatches();
   block.append(heading, selectorRow);
-  if (activeCustom) block.append(controls);
   block.append(hint, note);
   block.append(swatches);
   return block;

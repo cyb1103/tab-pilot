@@ -21,8 +21,12 @@ const EN = {
 
   '色彩主题': 'Color themes',
   '复制为自定义主题': 'Copy as custom theme',
+  '重命名': 'Rename',
   '自定义主题名': 'Custom theme name',
   '点击编辑颜色': 'Click to edit color',
+  '点击复制色值': 'Click to copy color',
+  '色值已复制': 'Color copied',
+  '复制色值失败，请重试': 'Could not copy color. Please try again.',
   '[自定义]': '[Custom]',
   '删除自定义主题': 'Delete custom theme',
   '删除当前自定义主题？将恢复浏览器默认主题。': 'Delete this custom theme? The browser default theme will be restored.',
@@ -38,8 +42,8 @@ const EN = {
   'Edge 增强对比 · 浅色': 'Edge enhanced contrast · Light',
   'Edge 增强对比 · 深色': 'Edge enhanced contrast · Dark',
   '经典': 'Classic',
-  '仅影响页内边框、标识和配置页预览，不改变浏览器标签页群组的颜色。主题明暗由此处固定选择，不随网页或系统主题自动切换。': 'Only affects page borders, banners, and settings previews, not native tab group colors. Light and dark palettes are selected here and do not follow the page or system theme.',
-  '增强对比主题以 Edge 色相为基础，其中粉色槽位调整为警示红；经典保留原有配色。原生色板是采样参考，无法保证与所有浏览器主题精确一致。': 'Enhanced contrast uses Edge hues, with the pink slot changed to warning red. Classic preserves the original palette. Native palettes are sampled references and may differ from browser themes.',
+  '仅影响页内边框、标识和配置页预览，不改变浏览器标签页群组的颜色。': 'Only affects page borders, group name indicators, and settings previews, not native tab group colors.',
+  'Edge 增强对比主题以 Edge 色相为基础，增强不同分组颜色的区分度.': 'Edge enhanced contrast themes use Edge hues to make group colors easier to distinguish.',
   'colorTheme 必须是有效的色彩主题': 'colorTheme must be a valid color theme',
 
   '标签页重命名': 'Rename tab',
@@ -242,8 +246,8 @@ const EN = {
   '边框（颜色取自该规则组）': 'Border (color from this rule group)',
   '宽度 px': 'Width px',
   '不透明度 %': 'Opacity %',
-  'Banner（显示规则组名，四个角为斜向）':
-    'Banner (shows rule group name; corners are diagonal)',
+  '组名标识（四个角为斜向）':
+    'Group name indicator (corners are diagonal)',
   '尺寸 px': 'Size px',
   '字号 px': 'Font size px',
   '页面预览（示意）': 'Page preview (illustrative)',
