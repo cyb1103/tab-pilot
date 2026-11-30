@@ -1,4 +1,6 @@
 import { COLOR_LABEL_SETS, customTheme } from '../core/color-themes.js';
+import { applyTitleRuleFragment } from '../core/ai-title-rules.js';
+import { openTitleRuleDialog } from './ai-title-dialog.js';
 import { BUILD_COLOR_LABEL_SET } from '../platform/build-target.js';
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
 import { invalidRuleIndexes } from '../core/validation-errors.js';
@@ -826,6 +828,17 @@ function createTitleRuleSection(rule) {
   };
   const expandAll = bulkFoldButton('展开全部规则', 'expand-all', false);
   const collapseAll = bulkFoldButton('折叠全部规则', 'collapse-all', true);
+  const aiButton = document.createElement('button');
+  aiButton.type = 'button';
+  aiButton.textContent = '让 AI 帮我写…';
+  aiButton.addEventListener('click', () => openTitleRuleDialog(rule, (fragment, merge) => {
+    if (rule !== state.globalTitle && !state.rules.includes(rule)) {
+      throw new Error('配置已在其他窗口更新，请先放弃修改并重新读取，再进行保存。');
+    }
+    rule.titleRule = applyTitleRuleFragment(rule.titleRule, fragment, merge);
+    renderDetail();
+    syncDirtyState();
+  }));
   listToolbar.append(expandAll, collapseAll);
 
   const list = document.createElement('div');
@@ -850,6 +863,9 @@ function createTitleRuleSection(rule) {
     rule.titleRule = spec;
     renderDetail();
   });
+  const addActions = document.createElement('div');
+  addActions.className = 'title-rule-add-actions';
+  addActions.append(addButton, aiButton);
 
   const testBox = document.createElement('div');
   testBox.className = 'title-test';
@@ -977,7 +993,7 @@ function createTitleRuleSection(rule) {
     parts.push(globalHint);
   }
   if (warning) parts.push(warning);
-  parts.push(hint, listToolbar, list, addButton, testBox);
+  parts.push(hint, listToolbar, list, addActions, testBox);
   section.append(...parts);
   syncEnabledState();
   return section;
