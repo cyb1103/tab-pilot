@@ -1,7 +1,8 @@
 import { COLOR_LABEL_SETS, customTheme } from '../core/color-themes.js';
 import { applyTitleRuleFragment } from '../core/ai-title-rules.js';
 import { openTitleRuleDialog } from './ai-title-dialog.js';
-import { BUILD_COLOR_LABEL_SET } from '../platform/build-target.js';
+import { openEdgeWorkspaceDialog } from './edge-workspace-dialog.js';
+import { BUILD_COLOR_LABEL_SET, BUILD_TARGET } from '../platform/build-target.js';
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
 import { invalidRuleIndexes } from '../core/validation-errors.js';
 import { previewTitleRules } from '../core/quick-rename.js';
@@ -2077,6 +2078,51 @@ function renderGlobalDetail() {
   importButton.addEventListener('click', () => { importMode = 'replace'; fileInput.click(); });
   appendButton.addEventListener('click', () => { importMode = 'append'; fileInput.click(); });
 
+  const pasteButton = document.createElement('button');
+  pasteButton.type = 'button';
+  pasteButton.textContent = '粘贴 JSON…';
+  pasteButton.setAttribute('aria-controls', 'paste-config');
+  pasteButton.setAttribute('aria-expanded', 'false');
+
+  const pasteForm = document.createElement('form');
+  pasteForm.id = 'paste-config';
+  pasteForm.hidden = true;
+  pasteForm.innerHTML = `
+    <label class="field">配置 JSON
+      <textarea rows="8" spellcheck="false" required></textarea>
+    </label>
+    <p class="status ai-title-status" role="status"></p>
+    <div class="ai-title-footer">
+      <button type="submit" value="append" class="primary">追加规则组</button>
+      <button type="submit" value="replace">替换全部配置</button>
+    </div>`;
+  const pastedText = pasteForm.querySelector('textarea');
+  const pasteStatus = pasteForm.querySelector('[role="status"]');
+  function showPasteIssue(kind, message, details = []) {
+    if (!pasteForm.isConnected) return setStatus(kind, message, details);
+    pasteStatus.className = `status ai-title-status ${kind}`;
+    pasteStatus.textContent = [message, ...details].map(t).join('\n');
+  }
+  pasteButton.addEventListener('click', () => {
+    pasteForm.hidden = !pasteForm.hidden;
+    pasteButton.setAttribute('aria-expanded', String(!pasteForm.hidden));
+    if (!pasteForm.hidden) pastedText.focus();
+  });
+  pastedText.addEventListener('input', () => { pasteStatus.textContent = ''; });
+  pasteForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    const text = pastedText.value.trim();
+    // 【假设】用户粘贴纯 JSON 或一个完整代码块。只剥去包围代码的标记，保留 JSON 内容。
+    const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(text);
+    const runImport = event.submitter?.value === 'replace' ? importFromText : appendFromText;
+    try {
+      await runImport(fenced ? fenced[1] : text, t('粘贴的 JSON'), showPasteIssue);
+    } catch (err) {
+      showPasteIssue('error', '粘贴导入失败。', [String(err)]);
+    }
+  });
+
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
   resetButton.textContent = '恢复默认';
@@ -2085,7 +2131,14 @@ function renderGlobalDetail() {
     reset().catch((err) => setStatus('error', `恢复默认失败：${String(err)}`));
   });
 
-  actions.append(exportButton, importButton, appendButton, resetButton, fileInput);
+  actions.append(exportButton, importButton, appendButton, pasteButton, resetButton, fileInput);
+  if (BUILD_TARGET === 'edge') {
+    const workspaceButton = document.createElement('button');
+    workspaceButton.type = 'button';
+    workspaceButton.textContent = '从已打开的窗口生成分组提示词…';
+    workspaceButton.addEventListener('click', openEdgeWorkspaceDialog);
+    actions.insertBefore(workspaceButton, resetButton);
+  }
 
   // 有未保存的修改时导出不可用，提示先保存或放弃
   const exportBlocked = document.createElement('p');
@@ -2093,7 +2146,7 @@ function renderGlobalDetail() {
   exportBlocked.textContent = UNSAVED_EXPORT_HINT;
   exportBlocked.hidden = true;
 
-  configBlock.append(configTitle, configHint, actions, exportBlocked);
+  configBlock.append(configTitle, configHint, actions, exportBlocked, pasteForm);
 
   const future = document.createElement('p');
   future.className = 'hint small';
@@ -2348,31 +2401,31 @@ function applyConfig(config) {
   renderDetail();
 }
 
-async function appendFromText(text, label) {
+async function appendFromText(text, label, reportIssue = setStatus) {
   if (busy) return;
   if (externalConfigChanged) {
-    setStatus('warn', '配置已在其他窗口更新，请先放弃修改并重新读取，再进行保存。');
+    reportIssue('warn', '配置已在其他窗口更新，请先放弃修改并重新读取，再进行保存。');
     return;
   }
   const parsed = Store.parseConfigText(text, { rulesOnly: true });
   if (!parsed.ok) {
-    setStatus('error', t('追加导入失败，文件中的规则组不合法。'), parsed.errors);
+    reportIssue('error', '追加导入失败，规则组不合法。', parsed.errors);
     return;
   }
   if (!parsed.config.rules.length) {
-    setStatus('info', t('文件中没有可追加的规则组。'));
+    reportIssue('info', '没有可追加的规则组。');
     return;
   }
   const count = state.rules.length;
   const merged = appendRules(buildConfig(), parsed.config.rules, newRuleId);
   const checked = Store.validateConfig(merged);
   if (!checked.ok) {
-    setStatus('error', t('追加导入失败，请先修正当前配置。'), checked.errors);
+    reportIssue('error', '追加导入失败，请先修正当前配置。', checked.errors);
     return;
   }
-  const confirmation = t('将文件中的规则组追加到末尾并保存当前配置？文件中的全局设置将被忽略，同名规则组将添加“-导入”后缀。');
+  const confirmation = t('将规则组追加到末尾并保存当前配置？保留当前全局设置，同名规则组加上“-导入”后缀。');
   if (!window.confirm(`${confirmation}\n\n${label}`)) {
-    setStatus('info', '已取消导入');
+    reportIssue('info', '已取消导入');
     return;
   }
   busy = true;
@@ -2380,7 +2433,7 @@ async function appendFromText(text, label) {
   try {
     const result = await Store.saveConfig(checked.config);
     if (!result.ok) {
-      setStatus('error', t('追加导入失败，当前配置未改变。'), result.errors);
+      reportIssue('error', '追加导入失败，当前配置未改变。', result.errors);
       return;
     }
     applyConfig(result.config);
@@ -2393,17 +2446,18 @@ async function appendFromText(text, label) {
     if (stats) setStatus('ok', t('追加导入成功，已保存并同步。'));
     else setStatus('warn', t('追加导入已保存，但同步失败，请稍后重试。'));
   } catch (err) {
-    setStatus('error', t('追加导入失败。'), [String(err)]);
+    reportIssue('error', '追加导入失败。', [String(err)]);
   } finally {
     busy = false;
     syncDirtyState();
   }
 }
 
-async function importFromText(text, label) {
+async function importFromText(text, label, reportIssue = setStatus) {
+  if (busy) return;
   const parsed = Store.parseConfigText(text);
   if (parsed.ok !== true) {
-    setStatus('error', `导入失败：${label} 不是合法的 TabPilot 配置`, parsed.errors);
+    reportIssue('error', `导入失败：${label} 不是合法的 TabPilot 配置`, parsed.errors);
     return;
   }
 
@@ -2412,12 +2466,11 @@ async function importFromText(text, label) {
     t(`用导入的配置替换当前配置？\n\n来源：${label}\n规则组数：${config.rules.length}`)
   );
   if (!confirmed) {
-    setStatus('info', '已取消导入');
+    reportIssue('info', '已取消导入');
     return;
   }
 
   applyConfig(config);
-  if (busy) return;
   busy = true;
   syncDirtyState();
   try {

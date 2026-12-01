@@ -6,6 +6,15 @@
  */
 
 const EN = {
+  '从已打开的窗口生成分组提示词…': 'Generate a grouping prompt from open windows…',
+  '从已打开的窗口生成分组提示词': 'Generate a grouping prompt from open windows',
+  '仅包含非 InPrivate 窗口。Edge 工作区名称和归属不可读取。': 'Only regular windows are included. Edge workspace names and membership are unavailable.',
+  '正在读取标签页和标签组…': 'Reading tabs and tab groups…',
+  '没有可读取的标签页。': 'No readable tabs were found.',
+  '无法读取窗口或标签组，请关闭弹窗后重试。': 'Could not read windows or tab groups. Close the dialog and try again.',
+  '窗口': 'Windows',
+  '标签页': 'Tabs',
+  '请手动复制已选中的提示词。': 'Copy the selected prompt manually.',
   '让 AI 帮我写…': 'Let AI help me write…',
   '关闭': 'Close',
   '可以直接把左侧提示词复制给 AI，让它引导你描述需求；也可以先在末尾写下想法。把生成的 JSON 贴到右侧，再选择覆盖或合并。合并会追加到现有规则末尾，最后保存并同步即可。': 'Copy the prompt on the left to an AI and let it help you describe what you need, or add your ideas at the end first. Paste the generated JSON on the right, then replace or merge. Merging appends rules; save and sync when you are ready.',
@@ -109,13 +118,19 @@ const EN = {
 
   '拖拽调整规则顺序，保存后生效': 'Drag to reorder rules; save to apply',
   '追加导入…': 'Append import…',
+  '粘贴 JSON…': 'Paste JSON…',
+  '配置 JSON': 'Configuration JSON',
+  '追加规则组': 'Append rule groups',
+  '替换全部配置': 'Replace entire configuration',
+  '粘贴的 JSON': 'Pasted JSON',
+  '粘贴导入失败。': 'Could not import the pasted JSON.',
   '仅追加文件中的规则组，保留当前全局设置': 'Append only rule groups from the file and keep current global settings',
   '导出已保存的配置，或选择替换导入、仅追加规则组。': 'Export saved config, replace config on import, or append only rule groups.',
-  '追加导入失败，文件中的规则组不合法。': 'Append import failed: invalid rule groups in the file.',
-  '文件中没有可追加的规则组。': 'The file has no rule groups to append.',
+  '追加导入失败，规则组不合法。': 'Could not append invalid rule groups.',
+  '没有可追加的规则组。': 'There are no rule groups to append.',
   '追加导入失败，请先修正当前配置。': 'Append import failed. Fix the current config first.',
-  '将文件中的规则组追加到末尾并保存当前配置？文件中的全局设置将被忽略，同名规则组将添加“-导入”后缀。':
-    'Append the file’s rule groups at the end and save the current config? Global settings in the file will be ignored. Duplicate names will receive a “-导入” suffix.',
+  '将规则组追加到末尾并保存当前配置？保留当前全局设置，同名规则组加上“-导入”后缀。':
+    'Append these rule groups and save the current configuration? Current global settings are kept. Duplicate names get a “-导入” suffix.',
   '追加导入失败，当前配置未改变。': 'Append import failed. Current config has not changed.',
   '追加导入成功，已保存并同步。': 'Append import complete. Config saved and synced.',
   '追加导入已保存，但同步失败，请稍后重试。': 'Appended rule groups saved, but sync failed. Try syncing again later.',
