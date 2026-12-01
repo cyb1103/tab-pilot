@@ -1,6 +1,6 @@
 import { t } from './i18n.js';
 
-function duplicateUrl(url) {
+export function duplicateUrl(url) {
   if (!/^https?:\/\//i.test(url)) return null;
   const hash = url.indexOf('#');
   const address = hash === -1 ? url : url.slice(0, hash);

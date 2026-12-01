@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TOOLBAR_ACTIONS } from '../src/core/toolbar-actions.js';
 globalThis.browser = {};
 const { startPopup } = await import('../src/ui/popup.js');
 
@@ -135,6 +136,23 @@ test('右键重命名请求优先：只显示重命名表单，不执行工具�
   assert.equal(f.pending.size, 0);
 });
 
+
+test('图标动作菜单：列出其余行为，选择前不执行动作，选中后传明确行为且只执行一次', async () => {
+  const f = fixture();
+  await f.run({ clickAction: 'actionMenu', showActionResult: false });
+  const menu = f.elements.actionMenu;
+  assert.equal(menu.hidden, false);
+  assert.equal(menu.children.length, TOOLBAR_ACTIONS.length - 1);
+  assert.equal(f.messages.some(message => message.type === 'toolbar-execute'), false);
+  assert.equal(f.pending.size, 0);
+  const labels = Object.fromEntries(TOOLBAR_ACTIONS);
+  const sync = menu.children.find(button => button.textContent === labels.sync);
+  const collapse = menu.children.find(button => button.textContent === labels.syncRuleCollapse);
+  await Promise.all([sync.handlers.click(), collapse.handlers.click()]);
+  assert.deepEqual(f.messages.at(-1), { type: 'toolbar-execute', windowId: 7, action: 'sync' });
+  assert.equal(f.messages.filter(message => message.type === 'toolbar-execute').length, 1);
+  assert.equal(f.closed, 1);
+});
 
 for (const fromMenu of [false, true]) {
   test(`图标${fromMenu ? '菜单选择' : '直接'}重命名：使用当前窗口活动标签，不执行同步`, async () => {
