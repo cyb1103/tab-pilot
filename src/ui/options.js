@@ -1990,7 +1990,7 @@ function renderGlobalDetail() {
 
   const actionHint = document.createElement('p');
   actionHint.className = 'hint small';
-  actionHint.textContent = '选择直接执行同步 / 折叠、重命名当前标签页，或打开动作菜单；折叠只影响当前窗口。';
+  actionHint.textContent = '查找重复标签会检查所有非隐私普通窗口，折叠只影响当前窗口。';
   const orderField = createGlobalSwitch('标签页群组前置', state.groupsFirst, (checked) => {
     state.groupsFirst = checked;
     syncDirtyState();

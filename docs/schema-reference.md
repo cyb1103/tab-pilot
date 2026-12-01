@@ -81,7 +81,7 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 |---|---|---|---|
 | `schemaVersion` | integer | 是 | 固定为 `2` |
 | `rules` | object[] | 是 | 公共分组结构，标题规则使用 schema 2 写法 |
-| `clickAction` | string | 否 | `sync`；支持 schema 1 的同步 / 折叠枚举，另增加 `renameTab` 和 `actionMenu` |
+| `clickAction` | string | 否 | 缺省 `sync`。支持 schema 1 的同步 / 折叠枚举，以及 `findDuplicateTabs`（查找重复标签）、`renameTab` 和 `actionMenu` |
 | `language` | string | 否 | `auto`；`auto` / `zh` / `en` |
 | `colorTheme` | string | 否 | 当前构建默认主题，枚举见下文；只影响页内标识及设置页色块 / 预览 |
 | `customColorThemes` | object[] | 否 | 默认无自定义主题；每项包含 `id`、`name` 和九种 `colors` |

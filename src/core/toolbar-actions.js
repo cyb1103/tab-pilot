@@ -4,6 +4,7 @@ export const TOOLBAR_ACTIONS = [
   ['syncRuleCollapse', '同步并按规则折叠标签页群组'],
   ['syncCollapseInactive', '同步并折叠非活动标签页群组'],
   ['syncCollapseAll', '同步并折叠所有标签页群组'],
+  ['findDuplicateTabs', '查找重复标签'],
   ['renameTab', '标签页重命名'],
   ['actionMenu', '弹出动作菜单']
 ];

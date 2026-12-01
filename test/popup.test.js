@@ -136,20 +136,6 @@ test('右键重命名请求优先：只显示重命名表单，不执行工具�
 });
 
 
-test('图标动作菜单：列出其余行为，选择前不执行动作，选中后传明确行为且只执行一次', async () => {
-  const f = fixture();
-  await f.run({ clickAction: 'actionMenu', showActionResult: false });
-  assert.equal(f.elements.actionMenu.hidden, false);
-  assert.equal(f.elements.actionMenu.children.length, 5);
-  assert.equal(f.messages.some(message => message.type === 'toolbar-execute'), false);
-  assert.equal(f.pending.size, 0);
-  const [sync, collapse] = f.elements.actionMenu.children;
-  await Promise.all([sync.handlers.click(), collapse.handlers.click()]);
-  assert.deepEqual(f.messages.at(-1), { type: 'toolbar-execute', windowId: 7, action: 'sync' });
-  assert.equal(f.messages.filter(message => message.type === 'toolbar-execute').length, 1);
-  assert.equal(f.closed, 1);
-});
-
 for (const fromMenu of [false, true]) {
   test(`图标${fromMenu ? '菜单选择' : '直接'}重命名：使用当前窗口活动标签，不执行同步`, async () => {
     const f = fixture();

@@ -33,6 +33,11 @@
     #status { margin: 16px 0 2px; overflow-wrap: anywhere; }
     #status.success { color: #1b7f3a; }
     #status.error { color: #b3261e; }
+    #duplicateList { max-height: 380px; overflow-y: auto; }
+    #duplicateList section { margin-top: 12px; }
+    #duplicateList h2 { margin: 0 0 4px; font-size: 13px; overflow-wrap: anywhere; }
+    #duplicateList button { display: block; box-sizing: border-box; width: 100%; margin-bottom: 4px; text-align: start; overflow-wrap: anywhere; }
+    #duplicateList small { display: block; color: GrayText; }
     @media (prefers-color-scheme: dark) {
       #status.error { color: #ffb4ab; }
       #status.success { color: #81c995; }
@@ -59,6 +64,7 @@
       <div class="buttons"><button id="confirmRename" type="submit">Confirm</button><button id="cancelRename" type="button">Cancel</button><button id="resetRename" type="button">Reset</button></div>
     </form>
     <p id="status" role="status" aria-live="polite">Working…</p>
+    <div id="duplicateList" hidden></div>
     <button id="renameOptions" type="button" hidden>Settings</button>
   </main>
   <script src="popup.js"></script>

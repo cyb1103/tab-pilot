@@ -1,5 +1,6 @@
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
 import { startQuickRename } from './quick-rename.js';
+import { showDuplicateTabs } from './duplicate-tabs.js';
 import browser from '../platform/browser.js';
 import { loadConfig } from '../app/store.js';
 import { resolveLanguage, setLanguage, t } from './i18n.js';
@@ -125,7 +126,13 @@ export async function startPopup(api = browser, doc = document, view = window, r
       return;
     }
     if (pending?.ok === false) throw new Error('Pending request failed');
-    const execute = async action => {
+    const execute = async requestedAction => {
+      const action = requestedAction ?? config.clickAction;
+      if (action === 'findDuplicateTabs') {
+        cancelClose();
+        await showDuplicateTabs(api, doc, view, current.id);
+        return;
+      }
       if (action === 'renameTab') {
         cancelClose();
         const request = await api.runtime.sendMessage({ type: 'quick-rename-active', windowId: current.id });
@@ -140,7 +147,7 @@ export async function startPopup(api = browser, doc = document, view = window, r
       status.hidden = !showActionResult;
       status.textContent = t('正在执行…');
       const response = await api.runtime.sendMessage({ type: 'toolbar-execute', windowId: current.id,
-        ...(action === undefined ? {} : { action }) });
+        ...(requestedAction === undefined ? {} : { action: requestedAction }) });
       if (!showActionResult) { view.close(); return; }
       if (!response || typeof response.text !== 'string') throw new Error('No result');
       status.textContent = response.text;
@@ -170,7 +177,7 @@ export async function startPopup(api = browser, doc = document, view = window, r
       }
       return;
     }
-    await execute(config.clickAction === 'renameTab' ? 'renameTab' : undefined);
+    await execute();
   } catch {
     showFailure();
   }
