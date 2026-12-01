@@ -6,9 +6,12 @@
  */
 
 const EN = {
-  '从已打开的窗口生成分组提示词…': 'Generate a grouping prompt from open windows…',
-  '从已打开的窗口生成分组提示词': 'Generate a grouping prompt from open windows',
-  '仅包含非 InPrivate 窗口。Edge 工作区名称和归属不可读取。': 'Only regular windows are included. Edge workspace names and membership are unavailable.',
+  '从已打开的标签页生成配置…': 'Generate config from open tabs…',
+  '从已打开的标签页生成配置': 'Generate config from open tabs',
+  '包含所有已打开的普通窗口及其原生标签组。': 'Includes all open non-private windows and their native tab groups.',
+  '同一业务的不同环境使用高对比色': 'Use contrasting colors for environments of the same service',
+  '为新规则组启用页面内标识': 'Enable in-page indicators for new rule groups',
+  '提示词包含网页标题和完整网址，仅在本机生成。复制给 AI 前，请删去账号、跟踪参数等敏感信息。': 'The prompt is generated locally and includes page titles and full URLs. Remove account IDs, tracking parameters, and other sensitive details before sharing it with an AI.',
   '正在读取标签页和标签组…': 'Reading tabs and tab groups…',
   '没有可读取的标签页。': 'No readable tabs were found.',
   '无法读取窗口或标签组，请关闭弹窗后重试。': 'Could not read windows or tab groups. Close the dialog and try again.',
@@ -453,6 +456,10 @@ const PATTERNS = [
   [/^配置必须是一个对象$/, 'Config must be an object'],
   [/^配置内容为空$/, 'Config is empty'],
   [/^rules 必须是数组$/, 'rules must be an array'],
+  [/^strictMode 已移至 rules\[\]\.tabGroup\.strictMode$/, 'strictMode has moved to rules[].tabGroup.strictMode'],
+  [/^(.+)\.(minTabs|collapsed|strictMode) 已移至 tabGroup\.\2$/, '$1.$2 has moved to $1.tabGroup.$2'],
+  [/^(.+)\.testText 已改为 testCases$/, 'Use $1.testCases instead of $1.testText'],
+  [/^(.+)\.testCases\[(\d+)\] 必须包含 title 和 url 字符串$/, '$1.testCases[$2] must contain title and url strings'],
   [
     /^schemaVersion 必须为 (\d+)，收到 (.+)$/,
     'schemaVersion must be $1, got $2'
@@ -476,7 +483,7 @@ const PATTERNS = [
   [/^(.+) 必须是布尔值$/, '$1 must be a boolean'],
   [/^(.+) 必须是数组$/, '$1 must be an array'],
   [/^(.+) 必须是对象$/, '$1 must be an object'],
-  [/^JSON 语法错误：(.+)$/, 'JSON syntax error: $1']
+  [/^JSON 语法错误：([\s\S]+)$/, 'JSON syntax error: $1']
 ];
 
 let language = 'zh';

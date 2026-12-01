@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 
 import { setLanguage, t } from '../src/ui/i18n.js';
 
+test('英文导入详情指出旧字段的新位置，保留规则路径', () => {
+  setLanguage('en');
+  assert.equal(t('globalTitleRule.testText 已改为 testCases'), 'Use globalTitleRule.testCases instead of globalTitleRule.testText');
+  assert.equal(t('strictMode 已移至 rules[].tabGroup.strictMode'), 'strictMode has moved to rules[].tabGroup.strictMode');
+  for (const field of ['minTabs', 'collapsed', 'strictMode']) {
+    assert.equal(t(`rules[1].${field} 已移至 tabGroup.${field}`), `rules[1].${field} has moved to rules[1].tabGroup.${field}`);
+  }
+});
+
 test('i18n：静态文案与模板切换到英文', () => {
   setLanguage('en');
 

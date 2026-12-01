@@ -2,7 +2,7 @@ import { COLOR_LABEL_SETS, customTheme } from '../core/color-themes.js';
 import { applyTitleRuleFragment } from '../core/ai-title-rules.js';
 import { openTitleRuleDialog } from './ai-title-dialog.js';
 import { openEdgeWorkspaceDialog } from './edge-workspace-dialog.js';
-import { BUILD_COLOR_LABEL_SET, BUILD_TARGET } from '../platform/build-target.js';
+import { BUILD_COLOR_LABEL_SET } from '../platform/build-target.js';
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
 import { invalidRuleIndexes } from '../core/validation-errors.js';
 import { previewTitleRules } from '../core/quick-rename.js';
@@ -128,13 +128,13 @@ function persistSelected() {
   }
 }
 
-function setStatus(kind, message, details) {
-  els.status.className = `status ${kind}`;
-  els.status.textContent = '';
+function setStatus(kind, message, details, target = els.status) {
+  target.className = `status ${kind}`;
+  target.textContent = '';
 
   const line = document.createElement('p');
   line.textContent = message;
-  els.status.appendChild(line);
+  target.appendChild(line);
 
   if (Array.isArray(details) && details.length > 0) {
     const list = document.createElement('ul');
@@ -143,9 +143,9 @@ function setStatus(kind, message, details) {
       item.textContent = detail;
       list.appendChild(item);
     }
-    els.status.appendChild(list);
+    target.appendChild(list);
   }
-  applyI18n(els.status);
+  applyI18n(target);
 }
 
 // ---------------- 左侧：规则组列表 ----------------
@@ -2091,37 +2091,20 @@ function renderGlobalDetail() {
     <label class="field">配置 JSON
       <textarea rows="8" spellcheck="false" required></textarea>
     </label>
-    <p class="status ai-title-status" role="status"></p>
+    <div class="status" role="status"></div>
     <div class="ai-title-footer">
       <button type="submit" value="append" class="primary">追加规则组</button>
       <button type="submit" value="replace">替换全部配置</button>
     </div>`;
   const pastedText = pasteForm.querySelector('textarea');
   const pasteStatus = pasteForm.querySelector('[role="status"]');
-  function showPasteIssue(kind, message, details = []) {
-    if (!pasteForm.isConnected) return setStatus(kind, message, details);
-    pasteStatus.className = `status ai-title-status ${kind}`;
-    pasteStatus.textContent = [message, ...details].map(t).join('\n');
-  }
   pasteButton.addEventListener('click', () => {
     pasteForm.hidden = !pasteForm.hidden;
     pasteButton.setAttribute('aria-expanded', String(!pasteForm.hidden));
     if (!pasteForm.hidden) pastedText.focus();
   });
   pastedText.addEventListener('input', () => { pasteStatus.textContent = ''; });
-  pasteForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (busy) return;
-    const text = pastedText.value.trim();
-    // 【假设】用户粘贴纯 JSON 或一个完整代码块。只剥去包围代码的标记，保留 JSON 内容。
-    const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(text);
-    const runImport = event.submitter?.value === 'replace' ? importFromText : appendFromText;
-    try {
-      await runImport(fenced ? fenced[1] : text, t('粘贴的 JSON'), showPasteIssue);
-    } catch (err) {
-      showPasteIssue('error', '粘贴导入失败。', [String(err)]);
-    }
-  });
+  pasteForm.addEventListener('submit', importPastedConfig);
 
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
@@ -2131,14 +2114,11 @@ function renderGlobalDetail() {
     reset().catch((err) => setStatus('error', `恢复默认失败：${String(err)}`));
   });
 
-  actions.append(exportButton, importButton, appendButton, pasteButton, resetButton, fileInput);
-  if (BUILD_TARGET === 'edge') {
-    const workspaceButton = document.createElement('button');
-    workspaceButton.type = 'button';
-    workspaceButton.textContent = '从已打开的窗口生成分组提示词…';
-    workspaceButton.addEventListener('click', openEdgeWorkspaceDialog);
-    actions.insertBefore(workspaceButton, resetButton);
-  }
+  const workspaceButton = document.createElement('button');
+  workspaceButton.type = 'button';
+  workspaceButton.textContent = '从已打开的标签页生成配置…';
+  workspaceButton.addEventListener('click', openEdgeWorkspaceDialog);
+  actions.append(exportButton, importButton, appendButton, pasteButton, workspaceButton, resetButton, fileInput);
 
   // 有未保存的修改时导出不可用，提示先保存或放弃
   const exportBlocked = document.createElement('p');
@@ -2399,6 +2379,25 @@ function applyConfig(config) {
   closeMenus();
   renderList();
   renderDetail();
+}
+
+async function importPastedConfig(event) {
+  event.preventDefault();
+  if (busy) return;
+  const form = event.currentTarget;
+  const text = form.querySelector('textarea').value.trim();
+  // 【假设】用户粘贴纯 JSON 或一个完整代码块。只剥去包围代码的标记，保留 JSON 内容。
+  const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(text);
+  const runImport = event.submitter?.value === 'replace' ? importFromText : appendFromText;
+  const reportIssue = (kind, message, details) => {
+    const target = form.isConnected ? form.querySelector('[role="status"]') : els.status;
+    setStatus(kind, message, details, target);
+  };
+  try {
+    await runImport(fenced ? fenced[1] : text, t('粘贴的 JSON'), reportIssue);
+  } catch (err) {
+    reportIssue('error', '粘贴导入失败。', [String(err)]);
+  }
 }
 
 async function appendFromText(text, label, reportIssue = setStatus) {
