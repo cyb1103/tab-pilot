@@ -41,6 +41,7 @@ src/
     strict-mode.js     导航后复查组归属并移出不匹配标签
     tab-order.js       固定标签后整组前移
     workspaces.js      当前窗口与工作区铭牌的读取、命名和解除
+    workspace-snapshots.js 本机快照的过滤、保存与新窗口恢复
     toolbar-menu.js    Firefox 图标选项和标签页右键菜单
     background.js      后台入口：事件、防抖、规则编排、消息和同步
     content.js         网页入口：边框、组名标识、标题改写与监听
@@ -126,13 +127,15 @@ npm run build:edge     # 仅 Edge
 | 图标右键选项 | Firefox 使用 menus 权限创建 action 上下文菜单；Chromium 使用 options_ui 提供的默认入口 |
 | 标签页右键生成规则草稿 | 与快捷重命名共用标签页菜单注册。后台用 `#draft=<tabId>` 打开或定位同窗口配置页，配置页消费后清除片段，按当前窗口读取目标和群组，不写入配置或待处理队列 |
 | 命令面板 | `commands.onCommand` 打开 `popup.html?commands=<windowId>` 独立扩展窗口，绕过图标默认动作。后台仅允许此地址对对应窗口请求 `syncCollapseInactive`，普通 popup 保留原校验 |
-| 当前规则设置 | 动作菜单通过 `options.html#rule=<encodeURIComponent(id)>` 定位分组。配置页在首次加载和 `hashchange` 时只消费 `#rule=` 片段，不重载已有草稿 |
+| 当前规则设置 | 动作菜单通过 `options.html#rule=<encodeURIComponent(id)>` 定位分组。配置页在首次加载和 `hashchange` 时区分 `#rule=` 与 `#draft=`，处理后清除片段，保留已有草稿 |
 | 标签页快捷重命名 | Firefox 复用 menus，Chromium 声明 contextMenus；tab 上下文 Chrome 150 起支持，旧版注册失败安全降级，Edge 已验证通过；复用普通工具栏 popup；右键目标按窗口暂存，popup 读取后消费，不触发工具栏动作或自动关闭计时 |
 | 自动打开 popup | 后台打开要求 Firefox 149+ / Chromium 127+；旧版或失败时显示角标，引导点击图标，不提升最低版本 |
 
 后台打开 popup 的版本边界见 [Firefox 官方说明](https://blog.mozilla.org/addons/2026/04/23/webextensions-api-changes-firefox-149-152/) 和 [Chromium action.openPopup](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)。这不影响用户直接点击图标打开 popup。
 
 事件页和 service worker 都可能被回收。内存日志、tab 事件防抖队列和自动归组抑制标记不持久化；手动补规则的待确认项保存在 storage.local 的 `logictab:manual-group-requests`，不属于导出配置。手动命名期间的前置等待状态独立保存在 storage.local 的 `logictab:group-order-editing`，后台重建后按实际仍存在的群组恢复，不属于导出配置。不能将进程一直存活作为业务前提。后台通过 tabs.onUpdated 的 URL 变化定向通知内容脚本，页面重新查询规则并同步高亮和标题；该通知独立于归组、阈值和严格模式的执行。内容脚本保留 popstate / hashchange 监听及独立的 1.5 秒 URL 兜底，未命中或关闭重命名时也运行；标题变更另由 MutationObserver 监听。相同 URL 的重复导航请求合并，配置变更仍强制刷新，过期响应被丢弃。
+
+工作区快照按 `logictab:workspace-snapshot:<UUID>` 分别写入 `storage.local`，与配置、同步及导入导出独立。启动页发送 `workspace-restore`，后台只接受来自该页的快照键，自行读取及校验地址。恢复期间跳过目标窗口的自动整理，慢加载网页跳过首次加载事件。打包冒烟测试仍只覆盖原四个入口，验收时另查三个目标 ZIP 中的 `src/ui/workspaces.html` 和 `src/ui/workspaces.js`。
 
 ## 配置格式
 

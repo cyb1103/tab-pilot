@@ -1,7 +1,7 @@
 import browser from '../platform/browser.js';
 
 export const WORKSPACES_PAGE = 'src/ui/workspaces.html';
-const nameplateUrl = () => browser.runtime.getURL(WORKSPACES_PAGE) + '#nameplate';
+export const nameplateUrl = () => browser.runtime.getURL(WORKSPACES_PAGE) + '#nameplate';
 
 export function isNameplate(tab) {
   const url = tab.pendingUrl || tab.url;
@@ -10,7 +10,7 @@ export function isNameplate(tab) {
 
 // 铭牌被拖入其他组时，不接管用户的组。下次显式命名时单独成组。
 export function isNameplateGroup(tabs, id) {
-  if (!(id >= 0)) return false;
+  if (!Number.isInteger(id) || id < 0) return false;
   const members = tabs.filter(tab => tab.groupId === id);
   return members.length === 1 && isNameplate(members[0]);
 }
