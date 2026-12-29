@@ -44,7 +44,7 @@
     #status.error { color: var(--error); }
     #nameplate { max-width: 440px; margin: 15vh auto; text-align: center; }
     #nameplate p { margin: 12px 0 24px; }
-    .columns { margin-top: 30px; display: grid; gap: 32px; }
+    .columns { margin-top: 30px; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr); gap: 32px; }
     .columns > section { min-width: 0; }
     .card { margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 6px; }
     .heading { padding: 8px 12px; }
@@ -56,9 +56,21 @@
     .tab svg { color: var(--muted); flex-shrink: 0; }
     .pinned { color: var(--accent); font-size: 12px; flex: none; }
     #groups > p { margin-top: 16px; }
+    .snapshot { padding: 18px; }
+    .snapshot p { margin: 6px 0 14px; }
+    .snapshot button { padding: 6px 12px; font-size: 13px; }
+    .snapshot .restore { background: var(--soft); border-color: transparent; color: var(--accent); }
+    .snapshot .restore:hover { border-color: var(--accent); }
+    #save { margin-left: auto; }
+    #notice { margin: 8px 0 0; }
+    #snapshots > p { padding: 24px 18px; text-align: center; }
+    @media (max-width: 820px) {
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 640px) {
       .wrap { padding-inline: 16px; }
       .tab small { display: none; }
+      .tab svg { margin-left: auto; }
     }
   </style>
 </head>
@@ -69,7 +81,7 @@
   <main class="wrap">
     <p id="status" role="status"></p>
     <section id="nameplate" hidden>
-      <h1>工作区铭牌</h1>
+      <h1 id="plateTitle">工作区铭牌</h1>
       <p>关闭此标签页将解除当前窗口的工作区名称。</p>
       <button class="primary" id="open">打开工作区</button>
     </section>
@@ -78,16 +90,22 @@
         <h1 id="name"></h1>
         <button id="rename">重命名</button>
         <button id="remove" class="quiet">解除工作区</button>
+        <button id="save" class="primary" aria-describedby="notice">保存快照</button>
       </div>
       <form class="row" id="editor">
         <input id="input" required maxlength="80" pattern=".*\S.*" placeholder="为当前窗口命名" aria-label="工作区名称" autocomplete="off">
         <button class="primary" id="submit" type="submit">创建工作区</button>
         <button id="cancel" type="button">取消</button>
       </form>
+      <p id="notice">快照仅保存在本机，包含完整的 HTTP(S) 网址。保存前请检查敏感参数。</p>
       <div class="columns">
         <section>
           <h2>当前窗口的标签页</h2>
           <div id="groups"></div>
+        </section>
+        <section>
+          <h2>本机快照</h2>
+          <div id="snapshots"></div>
         </section>
       </div>
     </div>

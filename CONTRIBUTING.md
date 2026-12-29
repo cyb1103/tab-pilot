@@ -40,6 +40,7 @@ src/
     strict-mode.js     导航后复查组归属并移出不匹配标签
     tab-order.js       固定标签后整组前移
     workspaces.js      当前窗口与工作区铭牌的读取、命名和解除
+    workspace-snapshots.js 本机快照的过滤、保存与新窗口恢复
     toolbar-menu.js    Firefox 图标右键选项入口
     background.js      后台入口：事件、防抖、规则编排、消息和同步
     content.js         网页入口：边框、组名标识、标题改写与监听
@@ -128,6 +129,8 @@ npm run build:edge     # 仅 Edge
 后台打开 popup 的版本边界见 [Firefox 官方说明](https://blog.mozilla.org/addons/2026/04/23/webextensions-api-changes-firefox-149-152/) 和 [Chromium action.openPopup](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)。这不影响用户直接点击图标打开 popup。
 
 事件页和 service worker 都可能被回收。内存日志、tab 事件防抖队列和自动归组抑制标记不持久化；手动补规则的待确认项保存在 storage.local 的 `logictab:manual-group-requests`，不属于导出配置。手动命名期间的前置等待状态独立保存在 storage.local 的 `logictab:group-order-editing`，后台重建后按实际仍存在的群组恢复，不属于导出配置。不能将进程一直存活作为业务前提。后台通过 tabs.onUpdated 的 URL 变化定向通知内容脚本，页面重新查询规则并同步高亮和标题；该通知独立于归组、阈值和严格模式的执行。内容脚本保留 popstate / hashchange 监听及独立的 1.5 秒 URL 兜底，未命中或关闭重命名时也运行；标题变更另由 MutationObserver 监听。相同 URL 的重复导航请求合并，配置变更仍强制刷新，过期响应被丢弃。
+
+工作区快照按 `logictab:workspace-snapshot:<UUID>` 分别写入 `storage.local`，与配置、同步及导入导出独立。启动页发送 `workspace-restore`，后台只接受来自该页的快照键，自行读取及校验地址。恢复期间跳过目标窗口的自动整理，慢加载网页跳过首次加载事件。打包冒烟测试仍只覆盖原四个入口，验收时另查三个目标 ZIP 中的 `src/ui/workspaces.html` 和 `src/ui/workspaces.js`。
 
 ## 配置格式
 
