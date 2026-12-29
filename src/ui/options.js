@@ -809,7 +809,13 @@ function createTitleRuleCard(rule, spec, entry, index, foldControls) {
       entry.urlPattern = value;
       rule.titleRule = spec;
     }, true, '$');
-  const fields = [patternField, urlField, replacementField];
+  const titleCondition = document.createElement('div');
+  titleCondition.className = 'title-condition';
+  titleCondition.append(patternField, checkOption('忽略大小写 (i)', entry.titleFlags === 'i', checked => {
+    if (checked) entry.titleFlags = 'i';
+    else delete entry.titleFlags;
+  }));
+  const fields = [titleCondition, urlField, replacementField];
   const syncFoldState = () => {
     const folded = !expandedTitleRules.has(entry);
     fields.forEach(field => { field.hidden = folded; });

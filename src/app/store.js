@@ -4,7 +4,7 @@ import { CLICK_ACTION_OPTIONS } from '../core/toolbar-actions.js';
 import browser from '../platform/browser.js';
 import { migrateConfig } from '../core/config-migration.js';
 import { normalizeTabGroup } from '../core/tab-group.js';
-import { compilePattern } from '../core/title-rule.js';
+import { compilePattern, isValidTitleFlags } from '../core/title-rule.js';
 import { GROUP_COLORS, DEFAULT_COLOR, colorOf } from '../core/group-colors.js';
 
 /**
@@ -139,11 +139,16 @@ function validateTitleRule(titleRule, at, groupLabel, report) {
           return;
         }
         if ('pattern' in entry) entryError('pattern 已改为 titlePattern/urlPattern', 'pattern');
+        const validFlags = isValidTitleFlags(entry.titleFlags);
+        if (!validFlags) entryError('titleFlags 只能是空字符串或 "i"', 'titleFlags');
+        if ('flags' in entry || 'urlFlags' in entry) {
+          entryError('只支持标题条件的 titleFlags，不支持 flags 或 urlFlags', 'flags' in entry ? 'flags' : 'urlFlags');
+        }
         const names = { titlePattern: '标题条件', urlPattern: 'URL 条件' };
         for (const field of ['titlePattern', 'urlPattern']) {
           if (entry[field] !== undefined && typeof entry[field] !== 'string') entryError(`${names[field]}必须是字符串`, field);
           else if (typeof entry[field] === 'string' && entry[field].trim()) {
-            try { compilePattern(entry[field]); }
+            try { compilePattern(entry[field], field === 'titlePattern' && validFlags ? entry.titleFlags : ''); }
             catch (err) { entryError(`${names[field]}不是合法的正则：${err.message || err}`, field); }
           }
         }

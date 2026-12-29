@@ -7,7 +7,8 @@ function normalizeEntry(raw) {
     titlePattern: typeof source.titlePattern === 'string' ? source.titlePattern : '',
     urlPattern: typeof source.urlPattern === 'string' ? source.urlPattern : '',
     replacement: typeof source.replacement === 'string' ? source.replacement : '',
-    description: typeof source.description === 'string' ? source.description : ''
+    description: typeof source.description === 'string' ? source.description : '',
+    ...(source.titleFlags === undefined || source.titleFlags === '' ? {} : { titleFlags: source.titleFlags })
   };
 }
 function normalizeTitleRule(rule) {
@@ -29,16 +30,20 @@ function stripPatternAnchors(pattern) {
   return body;
 }
 const regexCache = new Map();
+export function isValidTitleFlags(flags = '') {
+  return flags === '' || flags === 'i';
+}
 /** 显式边界与默认边界等价；转义的 \$ 仍是字面量。 */
-function compilePattern(pattern) {
+function compilePattern(pattern, flags = '') {
+  if (!isValidTitleFlags(flags)) throw new Error('titleFlags 只能是空字符串或 "i"');
   if (!pattern.trim()) return null;
-  const key = pattern;
+  const key = `${flags}:${pattern}`;
   if (regexCache.has(key)) return regexCache.get(key);
   // 先校验原表达式，不能让补上的括号 意外修复非法输入。
-  new RegExp(pattern);
+  new RegExp(pattern, flags);
   const body = stripPatternAnchors(pattern);
   // 非捕获包装保留编号；末尾的断言也排除 $ 对末尾换行的特殊容许。
-  const compiled = new RegExp(`^(?:${body})$(?![\\s\\S])`);
+  const compiled = new RegExp(`^(?:${body})$(?![\\s\\S])`, flags);
   if (regexCache.size >= 200) regexCache.clear();
   regexCache.set(key, compiled);
   return compiled;
@@ -47,7 +52,8 @@ function compileEntry(entry) {
   const spec = normalizeEntry(entry);
   if (!spec.titlePattern.trim() && !spec.urlPattern.trim()) return { ok: false, reason: 'empty-pattern' };
   try {
-    return { ok: true, titleRegex: compilePattern(spec.titlePattern), urlRegex: compilePattern(spec.urlPattern), replacement: spec.replacement };
+    return { ok: true, titleRegex: compilePattern(spec.titlePattern, spec.titleFlags),
+      urlRegex: compilePattern(spec.urlPattern), replacement: spec.replacement };
   } catch (err) {
     return { ok: false, reason: 'invalid-regex', error: String(err.message || err) };
   }
