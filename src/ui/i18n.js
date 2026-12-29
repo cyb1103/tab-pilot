@@ -151,6 +151,10 @@ const EN = {
   '目标标签页已关闭、移出当前窗口或不支持生成规则。': 'The selected tab was closed, moved to another window, or has an unsupported URL.',
   '已有同名规则组或目标群组不可用，未生成草稿。': 'A rule group with this name already exists or the tab group is unavailable. No draft was created.',
   '已生成规则草稿，点击「保存并应用」后生效。': 'Rule draft created. Choose “Save & apply” to activate it.',
+  '网站匹配范围重叠。': 'Website matches overlap.',
+  '网站匹配范围重叠，未生成草稿。': 'Website matches overlap. No draft was created.',
+  '已按路径区分，请检查匹配范围。': 'Separated by path. Review the matches.',
+  '已跳过无法区分的地址，请手动设置。': 'Conflicting URLs were skipped. Set their patterns manually.',
 
   '拖拽调整规则顺序，保存后生效': 'Drag to reorder rules; save to apply',
   '追加导入…': 'Append import…',
