@@ -1,5 +1,5 @@
 import browser from '../platform/browser.js';
-import { loadConfig } from '../app/store.js';
+import { CLICK_ACTIONS, loadConfig } from '../app/store.js';
 import { buildConfigPrompt, updatePromptConfig } from '../core/ai-config-prompt.js';
 import { applyI18n, getLanguage, t } from './i18n.js';
 
@@ -103,7 +103,7 @@ export async function openAiConfigDialog() {
     })));
     if (!dialog.open) return;
     const tabCount = snapshot.reduce((count, win) => count + win.tabs.length, 0);
-    prompt.value = buildConfigPrompt(snapshot, language);
+    prompt.value = buildConfigPrompt(snapshot, language, CLICK_ACTIONS);
     prompt.disabled = false;
     includeConfig.disabled = false;
     copy.disabled = false;
