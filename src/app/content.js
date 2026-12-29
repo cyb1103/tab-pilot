@@ -100,8 +100,8 @@ function createBorder(side, width, color) {
   return element;
 }
 
-function createNameplate(position, text, options) {
-  const { color, size, fontSize } = options;
+function createNameplate(position, text, color, nameplate) {
+  const { size, fontSize } = nameplate;
   const element = document.createElement('div');
   Object.assign(element.style, {
     position: 'fixed',
@@ -116,7 +116,7 @@ function createNameplate(position, text, options) {
     boxSizing: 'border-box',
     pointerEvents: 'none'
   });
-  Object.assign(element.style, Marker.nameplateStyle(position, text, size, fontSize));
+  Object.assign(element.style, Marker.nameplateStyle(position, text, size, fontSize, nameplate));
   element.textContent = text;
   return element;
 }
@@ -142,11 +142,7 @@ function render(style) {
   }
 
   for (const position of spec.nameplate.positions) {
-    const nameplate = createNameplate(position, style.name, {
-      color,
-      size: spec.nameplate.size,
-      fontSize: spec.nameplate.fontSize
-    });
+    const nameplate = createNameplate(position, style.name, color, spec.nameplate);
     nameplate.style.opacity = String(spec.nameplate.opacity / 100);
     container.appendChild(nameplate);
   }

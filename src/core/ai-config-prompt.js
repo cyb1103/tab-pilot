@@ -49,7 +49,7 @@ export function buildConfigPrompt(windows, language = 'zh') {
     `### 3. In-page markers
 - Add marker only when requested. Its enabled flag defaults to false. Example: ${markerShape}.
 - border.sides accepts ${sides}. Set border.width in px to ${range(LIMITS.borderWidth)} and border.opacity in percent to ${range(LIMITS.borderOpacity)}.
-- nameplate shows the rule group name. nameplate.positions accepts ${positions}. Corners use diagonal labels. Set nameplate.size in px to ${range(LIMITS.nameplateSize)}, fontSize in px to ${range(LIMITS.fontSize)}, and opacity in percent to ${range(LIMITS.nameplateOpacity)}. Use integers and explicitly list at least one visible side or position when enabled. An empty array hides that part. Both parts use the rule's color.`,
+- nameplate shows the rule group name. nameplate.positions accepts ${positions}. nameplate.style defaults to "diagonal" for diagonal corners and vertical sides. Use "horizontal" to keep the label horizontal at every position. Set nameplate.size in px to ${range(LIMITS.nameplateSize)}, fontSize in px to ${range(LIMITS.fontSize)}, and opacity in percent to ${range(LIMITS.nameplateOpacity)}. Use integers and explicitly list at least one visible side or position when enabled. An empty array hides that part. Both parts use the rule's color.`,
     `### 4. Tab renaming
 - ${titleRuleSyntax(language, true)}
 - Add renaming only when requested. Use rule-level titleRule for pages belonging to one rule, and root globalTitleRule for renaming across groups. If no enabled global entry matches, try the owning group's rules.
@@ -70,7 +70,7 @@ export function buildConfigPrompt(windows, language = 'zh') {
     `### 3. 页内标识配置
 - 按需求添加 marker，其 enabled 默认 false。示例：${markerShape}。
 - border.sides 可选 ${sides}。border.width 单位为 px，整数范围 ${range(LIMITS.borderWidth)}；border.opacity 单位为百分比，整数范围 ${range(LIMITS.borderOpacity)}。
-- nameplate 显示规则组名。nameplate.positions 可选 ${positions}，四角显示斜向标识。size 和 fontSize 单位为 px，整数范围分别为 ${range(LIMITS.nameplateSize)} 和 ${range(LIMITS.fontSize)}；opacity 单位为百分比，整数范围 ${range(LIMITS.nameplateOpacity)}。启用时显式填写至少一个可见的边或位置；空数组隐藏对应部分，两部分均取规则组颜色。`,
+- nameplate 显示规则组名。nameplate.positions 可选 ${positions}。nameplate.style 默认 "diagonal"（四角斜向、两侧竖排），选 "horizontal" 时所有位置均横排。size 和 fontSize 单位为 px，整数范围分别为 ${range(LIMITS.nameplateSize)} 和 ${range(LIMITS.fontSize)}；opacity 单位为百分比，整数范围 ${range(LIMITS.nameplateOpacity)}。启用时显式填写至少一个可见的边或位置；空数组隐藏对应部分，两部分均取规则组颜色。`,
     `### 4. 重命名规则
 - ${titleRuleSyntax(language, true)}
 - 按需求添加重命名。只影响某组时使用组内 titleRule，需要跨组使用时可配置根级 globalTitleRule。全局规则无命中时，回退到归属规则组的命名规则。

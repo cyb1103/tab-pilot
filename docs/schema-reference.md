@@ -69,6 +69,7 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 | `border.opacity` | integer | 默认 `100`，范围 0–100 |
 | `nameplate` | object | 分组名标识配置 |
 | `nameplate.positions` | string[] | `top`、`right`、`bottom`、`left`、`topLeft`、`topRight`、`bottomRight`、`bottomLeft` 的子集 |
+| `nameplate.style` | string | schema 2 可选，开发版新增。`diagonal`（默认）为四角斜带、上下横排、左右竖排，`horizontal` 为所有位置横向贴边。其他值会被拒绝 |
 | `nameplate.size` | integer | 默认 `28`，范围 8–160，单位 px |
 | `nameplate.fontSize` | integer | 默认 `14`，范围 8–32，单位 px |
 | `nameplate.opacity` | integer | 默认 `60`，范围 0–100 |

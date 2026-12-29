@@ -6,7 +6,8 @@
  *   border.sides       哪些边显示边框（top/right/bottom/left）
  *   border.width       边框宽度（px）
  *   border.opacity     边框不透明度（0–100，默认 100，即不透明）
- *   nameplate.positions   nameplate 位置：上下左右 + 四个角（角上为斜向 nameplate）
+ *   nameplate.positions   nameplate 位置：上下左右 + 四个角
+ *   nameplate.style       四角斜带（默认）或所有位置横向标签
  *   nameplate.size        nameplate 厚度 / 长度基准（px）
  *   nameplate.fontSize    nameplate 文字大小（px）
  *   nameplate.opacity     nameplate 不透明度（0–100，默认 60）
@@ -37,7 +38,7 @@ const LIMITS = {
 const DEFAULT_MARKER = {
   enabled: false,
   border: { sides: ['top', 'right', 'bottom', 'left'], width: 4, opacity: 100 },
-  nameplate: { positions: ['topLeft'], size: 28, fontSize: 14, opacity: 60 }
+  nameplate: { positions: ['topLeft'], style: 'diagonal', size: 28, fontSize: 14, opacity: 60 }
 };
 
 function clampInt(value, limits) {
@@ -82,6 +83,7 @@ function normalizeMarker(rule) {
     },
     nameplate: {
       positions: uniqueKnown(nameplate.positions, NAMEPLATE_POSITIONS),
+      style: nameplate.style === 'horizontal' ? 'horizontal' : 'diagonal',
       size: clampInt(nameplate.size, LIMITS.nameplateSize),
       fontSize: clampInt(nameplate.fontSize, LIMITS.fontSize),
       opacity: clampInt(nameplate.opacity, LIMITS.nameplateOpacity)
@@ -137,19 +139,18 @@ function nameplateMetrics(text, size, fontSize, limits) {
 
 /**
  * nameplate 的定位样式（不含 position / 背景色 / 字体，由调用方补）。
- * 上下左右贴边并随文字收缩、内侧圆角；四角为 45° 斜带，两端越过边缘。
+ * 默认左右竖排、四角斜带；横向样式在所有位置贴边平铺组名。
  */
-function nameplateStyle(position, text, size, fontSize, limits) {
+function nameplateStyle(position, text, size, fontSize, options) {
   const radius = Math.max(6, Math.round(size * 0.35));
+  const horizontal = { height: `${size}px`, width: 'auto', padding: '0 12px' };
 
   if (position === 'top' || position === 'bottom') {
     return {
       left: '50%',
       transform: 'translateX(-50%)',
       [position]: '0',
-      height: `${size}px`,
-      width: 'auto',
-      padding: '0 12px',
+      ...horizontal,
       borderRadius: position === 'top' ? `0 0 ${radius}px ${radius}px` : `${radius}px ${radius}px 0 0`
     };
   }
@@ -159,29 +160,38 @@ function nameplateStyle(position, text, size, fontSize, limits) {
       top: '50%',
       transform: 'translateY(-50%)',
       [position]: '0',
-      width: `${size}px`,
-      height: 'auto',
-      padding: '12px 0',
-      writingMode: 'vertical-rl',
-      textOrientation: 'mixed',
+      ...(options?.style === 'horizontal' ? horizontal : {
+        width: `${size}px`,
+        height: 'auto',
+        padding: '12px 0',
+        writingMode: 'vertical-rl',
+        textOrientation: 'mixed'
+      }),
       borderRadius: position === 'left' ? `0 ${radius}px ${radius}px 0` : `${radius}px 0 0 ${radius}px`
     };
   }
 
-  const { baseLength, length } = nameplateMetrics(text, size, fontSize, limits);
-  // 斜带中心到两条边的距离按 baseLength 算，长度放大后端头会伸到边缘之外
-  const centerInset = baseLength * 0.3536;
-  const alongEdge = centerInset - length / 2;
-
   const corners = {
-    topLeft: { vertical: 'top', horizontal: 'left', angle: -45 },
-    topRight: { vertical: 'top', horizontal: 'right', angle: 45 },
-    bottomLeft: { vertical: 'bottom', horizontal: 'left', angle: 45 },
-    bottomRight: { vertical: 'bottom', horizontal: 'right', angle: -45 }
+    topLeft: { vertical: 'top', horizontal: 'left', angle: -45, inner: 'BottomRight' },
+    topRight: { vertical: 'top', horizontal: 'right', angle: 45, inner: 'BottomLeft' },
+    bottomLeft: { vertical: 'bottom', horizontal: 'left', angle: 45, inner: 'TopRight' },
+    bottomRight: { vertical: 'bottom', horizontal: 'right', angle: -45, inner: 'TopLeft' }
   };
   const corner = corners[position];
   if (!corner) return {};
+  if (options?.style === 'horizontal') {
+    return {
+      ...horizontal,
+      [corner.vertical]: '0',
+      [corner.horizontal]: '0',
+      [`border${corner.inner}Radius`]: `${radius}px`
+    };
+  }
 
+  const { baseLength, length } = nameplateMetrics(text, size, fontSize, options);
+  // 斜带中心到两条边的距离按 baseLength 算，长度放大后端头会伸到边缘之外
+  const centerInset = baseLength * 0.3536;
+  const alongEdge = centerInset - length / 2;
   return {
     width: `${length}px`,
     height: `${size}px`,

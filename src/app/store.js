@@ -327,6 +327,9 @@ function validateConfig(raw, options) {
                 report(`${at}.nameplate.positions 只能包含字符串`);
               }
             }
+            if (marker.nameplate.style !== undefined && !['diagonal', 'horizontal'].includes(marker.nameplate.style)) {
+              report(`${at}.nameplate.style 必须是 diagonal 或 horizontal`);
+            }
             checkInteger(marker.nameplate.size, 8, 160, `${at}.nameplate.size`, report);
             checkInteger(marker.nameplate.fontSize, 8, 32, `${at}.nameplate.fontSize`, report);
             checkInteger(marker.nameplate.opacity, 0, 100, `${at}.nameplate.opacity`, report);
