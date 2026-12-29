@@ -208,6 +208,7 @@ const EN = {
   '启用自动归组': 'Enable auto-grouping',
   '保存并应用': 'Save & apply',
   '放弃修改': 'Discard changes',
+  '未保存': 'Unsaved',
   '恢复默认': 'Restore defaults',
   '导出 JSON': 'Export JSON',
   '导入 JSON…': 'Import JSON…',
