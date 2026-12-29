@@ -6,7 +6,7 @@ import { effectiveTitleRule } from '../core/quick-rename.js';
 import browser from '../platform/browser.js';
 import { enforceStrictGroup } from './strict-mode.js';
 import { createManualGroupController } from './manual-group.js';
-import { registerToolbarMenu } from './toolbar-menu.js';
+import { registerRuleDraftMenu, registerToolbarMenu } from './toolbar-menu.js';
 import { toolbarFeedback } from '../core/toolbar-feedback.js';
 import { groupsFirst } from './tab-order.js';
 import * as Rules from '../core/rules.js';
@@ -28,6 +28,7 @@ const manualGroup = createManualGroupController(browser, Store, () => syncAll(),
 registerToolbarMenu(browser, error => Logger.warn('图标选项菜单操作失败', error));
 
 const quickRename = registerQuickRename(browser, Store, error => Logger.warn('快捷重命名操作失败', error));
+registerRuleDraftMenu(browser, error => Logger.warn('生成规则草稿失败', error));
 
 const orderWindows = new Set();
 let orderTimer = null;

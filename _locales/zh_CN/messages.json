@@ -13,5 +13,8 @@
   },
   "quickRenameMenu": {
     "message": "重命名标签页…"
+  },
+  "ruleDraftMenu": {
+    "message": "生成规则草稿…"
   }
 }

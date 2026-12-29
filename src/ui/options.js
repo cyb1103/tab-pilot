@@ -11,6 +11,7 @@ import { normalizeTabGroup } from '../core/tab-group.js';
 import browser from '../platform/browser.js';
 import { createIcon } from './icons.js';
 import { rulesFromGroups } from '../core/rules-from-groups.js';
+import { websitePattern } from '../core/manual-group-rule.js';
 import { reorderRules } from '../core/reorder-rules.js';
 import { createRuleDrag } from './rule-drag.js';
 import packageInfo from '../../package.json' with { type: 'json' };
@@ -77,6 +78,7 @@ let savedSnapshot = '';
 let savedRules = new Map();
 let externalConfigChanged = false;
 let busy = false;
+let generatingRules = false;
 let previewRefresh = null;
 const openMenus = new Set();
 const bindRuleDrag = createRuleDrag(els.list, (sourceId, targetId, after) => {
@@ -428,10 +430,18 @@ function openAddRuleMenu(last = false) {
   (last ? els.rulesFromWindow : els.addBlankRule).focus();
 }
 
-async function addRulesFromWindow() {
-  if (busy) return;
+async function addRulesFromWindow(tabId = null) {
+  if (busy) {
+    setStatus('warn', '配置页正在处理其他操作，请稍后重试。');
+    return;
+  }
+  if (externalConfigChanged) {
+    setStatus('warn', '配置已在其他窗口更新，请先放弃修改并重新读取，再进行保存。');
+    return;
+  }
   closeMenus();
   busy = true;
+  generatingRules = true;
   syncDirtyState();
   try {
     const currentWindow = await browser.windows.getCurrent();
@@ -439,9 +449,31 @@ async function addRulesFromWindow() {
       browser.tabGroups.query({ windowId: currentWindow.id }),
       browser.tabs.query({ windowId: currentWindow.id })
     ]);
-    const generated = rulesFromGroups(state.rules, groups, tabs, currentWindow.id, newRuleId);
+    if (externalConfigChanged) {
+      if (snapshot() === savedSnapshot) await load();
+      return;
+    }
+    const target = tabs.find(tab => tab.id === tabId);
+    if (tabId !== null && !websitePattern(target?.url)) {
+      setStatus('warn', '目标标签页已关闭、移出当前窗口或不支持生成规则。');
+      return;
+    }
+    const overlaps = new Map();
+    const generated = rulesFromGroups(state.rules, groups, tabs, currentWindow.id, newRuleId, {
+      target: target && { ...target, color: Store.colorForIndex(state.rules.length) },
+      onOverlap({ origin, names, skipped }) {
+        if (!skipped && overlaps.has(origin)) return;
+        const action = skipped ? t('已跳过无法区分的地址，请手动设置。') : t('已按路径区分，请检查匹配范围。');
+        overlaps.set(origin, `${origin} · ${names.join(' / ')} · ${action}`);
+      }
+    });
     if (!generated.length) {
-      setStatus('info', t('当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。'));
+      if (overlaps.size) {
+        setStatus('warn', '网站匹配范围重叠，未生成草稿。', [...overlaps.values()]);
+        return;
+      }
+      setStatus('info', target ? '已有同名规则组或目标群组不可用，未生成草稿。'
+        : '当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。');
       return;
     }
     const checked = Store.validateConfig({ ...Store.DEFAULT_CONFIG, rules: generated });
@@ -454,13 +486,25 @@ async function addRulesFromWindow() {
     persistSelected();
     renderList();
     renderDetail();
-    setStatus('info', t('已从当前窗口创建 {count} 个规则组，请保存并应用后生效。').replace('{count}', String(generated.length)));
+    listItemFor(state.selectedId)?.scrollIntoView({ block: 'nearest' });
+    const message = generated.length === 1 ? t('已生成规则草稿，点击「保存并应用」后生效。')
+      : t('已从当前窗口创建 {count} 个规则组，请保存并应用后生效。').replace('{count}', String(generated.length));
+    if (overlaps.size) setStatus('warn', `${t('网站匹配范围重叠。')} ${message}`, [...overlaps.values()]);
+    else setStatus('info', message);
   } catch (err) {
     setStatus('error', t('从当前窗口创建规则组失败。'), [String(err)]);
   } finally {
+    generatingRules = false;
     busy = false;
     syncDirtyState();
   }
+}
+
+function readDraftRequest() {
+  const match = /^#draft=(\d+)$/.exec(location.hash);
+  if (!match) return;
+  history.replaceState(null, '', location.pathname);
+  return addRulesFromWindow(Number(match[1]));
 }
 
 function addRule() {
@@ -2585,7 +2629,7 @@ els.addRule.addEventListener('click', (event) => {
   else closeAddRuleMenu();
 });
 els.addBlankRule.addEventListener('click', addRule);
-els.rulesFromWindow.addEventListener('click', addRulesFromWindow);
+els.rulesFromWindow.addEventListener('click', () => addRulesFromWindow());
 els.addRule.addEventListener('keydown', event => {
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
@@ -2615,8 +2659,9 @@ if (browser.permissions) {
 
 // 快捷重命名可能在设置页之外写入配置，避免旧编辑状态覆盖新规则。
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes[Store.CONFIG_KEY] || busy) return;
-  if (snapshot() === savedSnapshot) {
+  // 生成草稿只读浏览器状态，查询期间的配置变更一定来自其他操作。
+  if (area !== 'local' || !changes[Store.CONFIG_KEY] || (busy && !generatingRules)) return;
+  if (!busy && snapshot() === savedSnapshot) {
     load().catch(err => setStatus('error', `读取失败：${String(err)}`));
   } else {
     externalConfigChanged = true;
@@ -2659,4 +2704,8 @@ document.addEventListener('keydown', (event) => {
 els.version.textContent = `v${packageInfo.version}`;
 load()
   .then(() => syncPermissionState())
+  .then(() => {
+    window.addEventListener('hashchange', readDraftRequest);
+    return readDraftRequest();
+  })
   .catch((err) => setStatus('error', `读取配置失败：${String(err)}`));

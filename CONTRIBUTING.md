@@ -30,7 +30,7 @@ src/
     copy-rule.js       独立规则副本、唯一名称与默认停用
     append-rules.js    分组追加、名称/id 冲突处理
     reorder-rules.js   规则顺序移动
-    rules-from-groups.js 当前窗口原生分组转规则草稿
+    rules-from-groups.js 当前窗口原生分组或右键目标转规则草稿
     toolbar-feedback.js 中英文动作结果文案
     logger.js          控制台日志及内存环形缓冲
   app/
@@ -39,7 +39,7 @@ src/
     manual-group.js    外部归组检测、持久化待确认项与规则追加
     strict-mode.js     导航后复查组归属并移出不匹配标签
     tab-order.js       固定标签后整组前移
-    toolbar-menu.js    Firefox 图标右键选项入口
+    toolbar-menu.js    Firefox 图标选项和标签页右键菜单
     background.js      后台入口：事件、防抖、规则编排、消息和同步
     content.js         网页入口：边框、组名标识、标题改写与监听
   ui/
@@ -119,6 +119,7 @@ npm run build:edge     # 仅 Edge
 | 消息响应 | 后台使用 `sendResponse` + `return true` 异步回复 |
 | 分组 API | 自动归组使用动作层；分组前置使用 tabGroups.move 整组移动，严格模式使用 tabs.ungroup；需实测成员、顺序、折叠和窗口隔离 |
 | 图标右键选项 | Firefox 使用 menus 权限创建 action 上下文菜单；Chromium 使用 options_ui 提供的默认入口 |
+| 标签页右键生成规则草稿 | 与快捷重命名共用标签页菜单注册。后台用 `#draft=<tabId>` 打开或定位同窗口配置页，配置页消费后清除片段，按当前窗口读取目标和群组，不写入配置或待处理队列 |
 | 标签页快捷重命名 | Firefox 复用 menus，Chromium 声明 contextMenus；tab 上下文 Chrome 150 起支持，旧版注册失败安全降级，Edge 已验证通过；复用普通工具栏 popup；右键目标按窗口暂存，popup 读取后消费，不触发工具栏动作或自动关闭计时 |
 | 自动打开 popup | 后台打开要求 Firefox 149+ / Chromium 127+；旧版或失败时显示角标，引导点击图标，不提升最低版本 |
 
