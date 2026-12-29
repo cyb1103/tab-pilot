@@ -39,6 +39,7 @@ src/
     manual-group.js    外部归组检测、持久化待确认项与规则追加
     strict-mode.js     导航后复查组归属并移出不匹配标签
     tab-order.js       固定标签后整组前移
+    workspaces.js      读取当前普通窗口及原生群组，打开或定位启动页
     toolbar-menu.js    Firefox 图标右键选项入口
     background.js      后台入口：事件、防抖、规则编排、消息和同步
     content.js         网页入口：边框、组名标识、标题改写与监听
@@ -46,6 +47,7 @@ src/
     options.html       配置页结构与样式
     options.js         配置页入口：编辑、预览、追加/替换导入、保存、窗口生成规则
     popup.html/js      图标动作结果与手动补规则确认表单
+    workspaces.html/js 分组启动页与标签定位
     rule-drag.js       列表拖动事件与插入位置指示
     i18n.js            配置页中英文案与语言解析（中文 / English）
   platform/
@@ -69,7 +71,7 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 规则引擎只接收 tab、规则和上下文，不直接调用浏览器 API。后台将匹配结果交给动作层执行；存储层负责配置读写与校验。配置格式的公开约定见 [PRD 数据模型](docs/PRD.md#10-数据模型)，当前为 `schemaVersion: 2`。
 
-四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `logictab:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
+五个入口运行在独立环境：后台、配置页、popup、工作区、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `logictab:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
 
 ## 名称与内部标识
 
@@ -81,14 +83,15 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 配置页语言偏好是配置的一部分（`config.language`：`auto` / `zh` / `en`），随保存、导入导出一起迁移；manifest 的名称、描述和工具栏标题通过 `_locales/en`、`_locales/zh_CN` 与 `__MSG_*` 占位符由浏览器语言决定，不受配置页手动切换影响。
 
-esbuild 将以下四个入口及其依赖分别打包为普通 IIFE 脚本：
+esbuild 将以下五个入口及其依赖分别打包为普通 IIFE 脚本：
 
 - `src/app/background.js`
 - `src/app/content.js`
 - `src/ui/options.js`
 - `src/ui/popup.js`
+- `src/ui/workspaces.js`
 
-产物保留相同相对路径，不含运行时模块导入；manifest 的后台、内容脚本、配置页及 popup 各加载自己的单一入口。仅后台的 `globalThis.LogicTabDebug` 作为控制台调试接口保留，内部模块不挂到全局。
+产物保留相同相对路径，不含运行时模块导入。分组启动页由 popup 打开，不替换浏览器新标签页。仅后台的 `globalThis.LogicTabDebug` 作为控制台调试接口保留，内部模块不挂到全局。
 
 ```bash
 npm run build          # 同时构建三个目标
