@@ -32,6 +32,7 @@ const quickRename = registerQuickRename(browser, Store, error => Logger.warn('�
 const orderWindows = new Set();
 let orderTimer = null;
 const orderingWindows = new Set();
+const domainGroupingTabs = new Set();
 const watchingGroupWindows = new Set();
 const groupOrderGuard = createGroupOrderGuard(windowId => requestWindowOrder(windowId));
 const GROUP_ORDER_EDITING_KEY = 'logictab:group-order-editing';
@@ -428,11 +429,54 @@ async function collapseGroups(mode, config, windowId) {
   return collapsed;
 }
 
+function ungroupedHostname(tab, windowId) {
+  if (tab.windowId !== windowId || !Number.isInteger(tab.id) || tab.pinned || tab.groupId !== -1) return null;
+  try {
+    const url = new URL(tab.pendingUrl || tab.url);
+    return ['http:', 'https:'].includes(url.protocol) ? url.hostname : null;
+  } catch { return null; }
+}
+
+async function groupByDomain(windowId) {
+  await groupOrderReady;
+  const candidates = new Map();
+  for (const tab of await browser.tabs.query({ windowId })) {
+    const host = ungroupedHostname(tab, windowId);
+    if (!host) continue;
+    if (!candidates.has(host)) candidates.set(host, new Set());
+    candidates.get(host).add(tab.id);
+  }
+
+  const stats = { action: 'groupByDomain', created: 0, grouped: 0, failed: 0 };
+  for (const [host, ids] of candidates) {
+    if (ids.size < 2) continue;
+    try {
+      // 只复查点击时的候选，避免移走刚固定、换窗口、入组或跳转到其他站点的标签。
+      const current = await browser.tabs.query({ windowId });
+      const tabIds = current.filter(tab => ids.has(tab.id) && ungroupedHostname(tab, windowId) === host).map(tab => tab.id);
+      if (tabIds.length < 2) continue;
+      // 建组产生的移动和归属事件不应触发整个窗口的分组前置。
+      for (const id of tabIds) domainGroupingTabs.add(id);
+      const result = await Actions.createGroup(windowId, tabIds, { title: host });
+      automaticGroupsNamed([result], windowId, host);
+      stats.created += 1;
+      stats.grouped += tabIds.length;
+    } catch (err) {
+      stats.failed += 1;
+      Logger.warn('按域名建组失败', { windowId, error: String(err) });
+    } finally {
+      for (const id of ids) domainGroupingTabs.delete(id);
+    }
+  }
+  return stats;
+}
+
 /**
  * 点击工具栏图标的入口：普通同步保留已有归属，显式整理允许跨组；折叠动作在同步后执行。
  * 同步和以前一样覆盖所有窗口；折叠只影响点击时所在的窗口。
  */
 async function handleToolbarClick(tab, requestedAction) {
+  if (requestedAction === 'groupByDomain') return groupByDomain(tab.windowId);
   const { config } = await Store.loadConfig();
   const action = requestedAction ?? Store.normalizeClickAction(config.clickAction);
   // 重命名和动作菜单由 popup 展示，不能误走同步 / 折叠分支。
@@ -487,7 +531,7 @@ browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.url) refreshNavigatedPage(tabId);
   manualGroup.capture(tabId, changeInfo, tab).catch(err => Logger.warn('手动分组提示失败', String(err)));
   const navigation = changeInfo.status === 'complete' || Boolean(changeInfo.url);
-  const groupChanged = Number.isInteger(changeInfo.groupId);
+  const groupChanged = Number.isInteger(changeInfo.groupId) && !domainGroupingTabs.has(tabId);
   if (!navigation && !groupChanged) return;
   // 单纯归属变化只整理位置，不重新匹配规则，避免干预手动归组结果。
   schedule(tab, { groupChanged, orderOnly: !navigation });
@@ -496,7 +540,7 @@ browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 // 拖拽落位和群组前置都会产生移动事件；仅推迟已存在的待弹出任务，不扫描标签。
 browser.tabs.onMoved?.addListener((tabId, moveInfo) => {
   manualGroup.deferPopup(moveInfo.windowId);
-  if (!orderingWindows.has(moveInfo.windowId)) requestWindowOrder(moveInfo.windowId);
+  if (!domainGroupingTabs.has(tabId) && !orderingWindows.has(moveInfo.windowId)) requestWindowOrder(moveInfo.windowId);
 });
 
 browser.tabs.onActivated?.addListener(async info => {
@@ -643,9 +687,11 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'toolbar-execute') {
     if (sender.tab || sender.url !== browser.runtime.getURL('src/ui/popup.html') ||
         !Number.isInteger(message.windowId) || message.windowId < 0) return undefined;
-    if (message.action !== undefined && !SYNC_ACTIONS.includes(message.action)) return undefined;
-    groupOrderGuard.interaction(message.windowId);
-    persistGroupOrderState();
+    if (message.action !== 'groupByDomain') {
+      if (message.action !== undefined && !SYNC_ACTIONS.includes(message.action)) return undefined;
+      groupOrderGuard.interaction(message.windowId);
+      persistGroupOrderState();
+    }
     executeToolbarClick({ windowId: message.windowId }, message.action)
       .then(sendResponse)
       .catch((err) => {

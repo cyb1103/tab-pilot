@@ -4,7 +4,7 @@ import { openTitleRuleDialog } from './ai-title-dialog.js';
 import { openConfigImportDialog } from './config-import-dialog.js';
 import { openAiConfigDialog } from './ai-config-dialog.js';
 import { BUILD_COLOR_LABEL_SET } from '../platform/build-target.js';
-import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
+import { CLICK_ACTION_OPTIONS } from '../core/toolbar-actions.js';
 import { invalidRuleIndexes } from '../core/validation-errors.js';
 import { previewTitleRules } from '../core/quick-rename.js';
 import { normalizeTabGroup } from '../core/tab-group.js';
@@ -1958,7 +1958,7 @@ function renderGlobalDetail() {
   actionField.append(document.createTextNode('点击插件图标'));
   const actionSelect = document.createElement('select');
   actionSelect.className = 'click-action-select';
-  for (const [value, label] of TOOLBAR_ACTIONS) {
+  for (const [value, label] of CLICK_ACTION_OPTIONS) {
     const option = document.createElement('option');
     option.value = value;
     option.textContent = label;

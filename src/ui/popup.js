@@ -165,6 +165,7 @@ export async function startPopup(api = browser, doc = document, view = window, r
         const button = doc.createElement('button');
         button.type = 'button';
         button.textContent = t(label);
+        if (action === 'groupByDomain') button.title = t('仅整理当前窗口中未固定、未分组的网页。同一主机名至少有两个标签页才建组，子域名分开，不创建规则。');
         if (action === 'organizeByRules') button.title = t('按规则对指定群组的标签页进行整理，可能会跨群组移动标签页，不满足所在群组规则的标签页将被移出群组；其他手动群组保持原状。');
         button.addEventListener('click', async () => {
           if (busy) return;

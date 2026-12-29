@@ -101,6 +101,8 @@ const EN = {
 
   '标签页重命名': 'Rename tab',
   '查找重复标签': 'Find duplicate tabs',
+  '按域名整理未分组标签': 'Group ungrouped tabs by domain',
+  '仅整理当前窗口中未固定、未分组的网页。同一主机名至少有两个标签页才建组，子域名分开，不创建规则。': 'Group only unpinned, ungrouped web pages in this window. Each host needs at least two tabs. Subdomains stay separate. No rules are created.',
   '按规则对指定群组的标签页进行整理，可能会跨群组移动标签页，不满足所在群组规则的标签页将被移出群组；其他手动群组保持原状。': 'Organize tabs in the specified groups by rules. Tabs may move between groups. Tabs that do not match their current group’s rules will be removed from that group; other manual groups stay unchanged.',
   '按规则重新分组': 'Regroup tabs by rules',
   '正在查找重复标签…': 'Looking for duplicate tabs…',
