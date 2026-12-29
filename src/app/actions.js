@@ -94,6 +94,10 @@ async function applyRule(rule, tab, companions, options = {}) {
     return { ok: true, skipped: !entering, groupId: existing.id, created: false, tabIds };
   }
 
+  return createGroup(windowId, tabIds, { title: groupName, color: colorOf(rule) });
+}
+
+export async function createGroup(windowId, tabIds, properties) {
   // 先建组，再单独设属性：tabs.group 的 createProperties 只保证支持 windowId，
   // title / color 用 tabGroups.update 设置才是跨浏览器都稳的路径。
   markAutomaticGrouping(tabIds);
@@ -106,8 +110,7 @@ async function applyRule(rule, tab, companions, options = {}) {
     throw err;
   }
 
-  const updateProperties = { title: groupName, color: colorOf(rule) };
-  await browser.tabGroups.update(groupId, updateProperties);
+  await browser.tabGroups.update(groupId, properties);
   await expandArrivals(groupId, windowId, tabIds);
 
   return { ok: true, skipped: false, groupId, created: true, tabIds };

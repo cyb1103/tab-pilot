@@ -1,6 +1,6 @@
 import { BUILD_DEFAULT_COLOR_THEME } from '../platform/build-target.js';
 import { COLOR_THEMES, CLASSIC_COLORS, normalizeColorTheme as resolveColorTheme, themeColor } from '../core/color-themes.js';
-import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
+import { CLICK_ACTION_OPTIONS } from '../core/toolbar-actions.js';
 import browser from '../platform/browser.js';
 import { migrateConfig } from '../core/config-migration.js';
 import { normalizeTabGroup } from '../core/tab-group.js';
@@ -37,7 +37,7 @@ const DEFAULT_MIN_TABS = 1;
  *   actionMenu            打开动作菜单，选择其余行为（默认）
  * 折叠只影响点击时所在的窗口。
  */
-const CLICK_ACTIONS = TOOLBAR_ACTIONS.map(([value]) => value);
+const CLICK_ACTIONS = CLICK_ACTION_OPTIONS.map(([value]) => value);
 const DEFAULT_CLICK_ACTION = 'actionMenu';
 
 /** 配置页语言：auto 跟随浏览器，zh 中文，en English。 */
