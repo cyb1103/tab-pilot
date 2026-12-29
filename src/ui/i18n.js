@@ -194,6 +194,9 @@ const EN = {
   '设置': 'Settings',
   '正在执行…': 'Working…',
   '无法打开设置，请重试。': 'Could not open settings. Try again.',
+  '当前规则设置': 'Current rule settings',
+  '当前页面没有匹配的已启用规则组。': 'No enabled rule group matches this page.',
+  '当前草稿中没有该规则组，已保留原有修改。': 'This rule group is missing from the current draft. Your changes are intact.',
   '标签页群组前置': 'Groups first',
   '将标签页群组移到前面，保留各自顺序；手动新建或改名后，点击页面或切换标签时再整理。':
     'Move groups to the front while preserving their order. After manually creating or renaming a group, click the page or switch tabs to arrange it.',

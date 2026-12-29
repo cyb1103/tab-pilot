@@ -31,6 +31,9 @@
     #renameForm button:disabled { opacity: .5; cursor: default; }
     #renameOptions { display: block; box-sizing: border-box; width: calc((100% - 24px) / 3); margin: 12px auto 0; padding-inline: 0; font-weight: 600; white-space: nowrap; }
     #status { margin: 16px 0 2px; overflow-wrap: anywhere; }
+    #actionMenu[hidden] ~ #currentRule { display: none; }
+    #currentRule { width: 100%; margin-top: 8px; padding: 8px 10px; border-color: color-mix(in srgb, #4285f4 45%, Canvas); background: color-mix(in srgb, #4285f4 10%, Canvas); }
+    #currentRule:hover { background: color-mix(in srgb, #4285f4 18%, Canvas); }
     #status.success { color: #1b7f3a; }
     #status.error { color: #b3261e; }
     #duplicateList { max-height: 380px; overflow-y: auto; }
@@ -63,6 +66,7 @@
       <label class="checkbox"><input id="ignoreQuery" type="checkbox"><span id="ignoreQueryLabel">Ignore query parameters</span></label>
       <div class="buttons"><button id="confirmRename" type="submit">Confirm</button><button id="cancelRename" type="button">Cancel</button><button id="resetRename" type="button">Reset</button></div>
     </form>
+    <button id="currentRule" type="button">Current rule settings</button>
     <p id="status" role="status" aria-live="polite">Working…</p>
     <div id="duplicateList" hidden></div>
     <button id="renameOptions" type="button" hidden>Settings</button>
