@@ -147,6 +147,11 @@ const EN = {
   '当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。': 'No tab groups to create rules from in this window: matching rules already exist, or the groups have no supported websites.',
   '从当前窗口创建规则组失败。': 'Could not create rule groups from this window.',
   '已从当前窗口创建 {count} 个规则组，请保存并应用后生效。': 'Created {count} rule groups from this window. Save and apply to activate them.',
+  '已从当前窗口创建 1 个规则组，请保存并应用后生效。': 'Created 1 rule group from this window. Save and apply to activate it.',
+  '网站匹配范围重叠。': 'Website matches overlap.',
+  '网站匹配范围重叠，未生成草稿。': 'Website matches overlap. No draft was created.',
+  '已按路径区分，请检查匹配范围。': 'Separated by path. Review the matches.',
+  '已跳过无法区分的地址，请手动设置。': 'Conflicting URLs were skipped. Set their patterns manually.',
 
   '拖拽调整规则顺序，保存后生效': 'Drag to reorder rules; save to apply',
   '追加导入…': 'Append import…',

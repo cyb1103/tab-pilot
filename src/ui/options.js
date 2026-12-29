@@ -76,6 +76,7 @@ let state = { clickAction: Store.DEFAULT_CLICK_ACTION, language: 'auto', groupsF
 let savedSnapshot = '';
 let externalConfigChanged = false;
 let busy = false;
+let generatingRules = false;
 let previewRefresh = null;
 const openMenus = new Set();
 const bindRuleDrag = createRuleDrag(els.list, (sourceId, targetId, after) => {
@@ -412,8 +413,13 @@ function openAddRuleMenu(last = false) {
 
 async function addRulesFromWindow() {
   if (busy) return;
+  if (externalConfigChanged) {
+    setStatus('warn', '配置已在其他窗口更新，请先放弃修改并重新读取，再进行保存。');
+    return;
+  }
   closeMenus();
   busy = true;
+  generatingRules = true;
   syncDirtyState();
   try {
     const currentWindow = await browser.windows.getCurrent();
@@ -421,8 +427,23 @@ async function addRulesFromWindow() {
       browser.tabGroups.query({ windowId: currentWindow.id }),
       browser.tabs.query({ windowId: currentWindow.id })
     ]);
-    const generated = rulesFromGroups(state.rules, groups, tabs, currentWindow.id, newRuleId);
+    if (externalConfigChanged) {
+      if (snapshot() === savedSnapshot) await load();
+      return;
+    }
+    const overlaps = new Map();
+    const generated = rulesFromGroups(state.rules, groups, tabs, currentWindow.id, newRuleId, {
+      onOverlap({ origin, names, skipped }) {
+        if (!skipped && overlaps.has(origin)) return;
+        const action = skipped ? t('已跳过无法区分的地址，请手动设置。') : t('已按路径区分，请检查匹配范围。');
+        overlaps.set(origin, `${origin} · ${names.join(' / ')} · ${action}`);
+      }
+    });
     if (!generated.length) {
+      if (overlaps.size) {
+        setStatus('warn', '网站匹配范围重叠，未生成草稿。', [...overlaps.values()]);
+        return;
+      }
       setStatus('info', t('当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。'));
       return;
     }
@@ -436,10 +457,14 @@ async function addRulesFromWindow() {
     persistSelected();
     renderList();
     renderDetail();
-    setStatus('info', t('已从当前窗口创建 {count} 个规则组，请保存并应用后生效。').replace('{count}', String(generated.length)));
+    const message = generated.length === 1 ? t('已从当前窗口创建 1 个规则组，请保存并应用后生效。')
+      : t('已从当前窗口创建 {count} 个规则组，请保存并应用后生效。').replace('{count}', String(generated.length));
+    if (overlaps.size) setStatus('warn', `${t('网站匹配范围重叠。')} ${message}`, [...overlaps.values()]);
+    else setStatus('info', message);
   } catch (err) {
     setStatus('error', t('从当前窗口创建规则组失败。'), [String(err)]);
   } finally {
+    generatingRules = false;
     busy = false;
     syncDirtyState();
   }
@@ -2587,8 +2612,9 @@ if (browser.permissions) {
 
 // 快捷重命名可能在设置页之外写入配置，避免旧编辑状态覆盖新规则。
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes[Store.CONFIG_KEY] || busy) return;
-  if (snapshot() === savedSnapshot) {
+  // 生成草稿只读浏览器状态，查询期间的配置变更一定来自其他操作。
+  if (area !== 'local' || !changes[Store.CONFIG_KEY] || (busy && !generatingRules)) return;
+  if (!busy && snapshot() === savedSnapshot) {
     load().catch(err => setStatus('error', `读取失败：${String(err)}`));
   } else {
     externalConfigChanged = true;
