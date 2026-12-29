@@ -35,6 +35,7 @@ src/
     logger.js          控制台日志及内存环形缓冲
   app/
     store.js           配置校验、默认值与 storage.local 读写
+    account-sync.js    手动读写浏览器账号副本、字段检查和冲突检测
     actions.js         tabs.group / tabGroups API 调用
     manual-group.js    外部归组检测、持久化待确认项与规则追加
     strict-mode.js     导航后复查组归属并移出不匹配标签
@@ -129,6 +130,8 @@ npm run build:edge     # 仅 Edge
 ## 配置格式
 
 正式 schema 1 和当前 schema 2 的字段约束及迁移关系见 [配置 JSON 格式参考](docs/schema-reference.md)。
+
+ENH-25 的手动账号副本独立使用 `storage.sync` 的 `logictab:account-config`。格式为 `{ version: 1, savedAt, data }`，时间为毫秒时间戳，数据为配置 JSON 经 gzip 压缩后再做 Base64 编码。单键写入前按键名和序列化值检查 8,192 字节上限，参见 [Chrome 存储配额](https://developer.chrome.com/docs/extensions/reference/api/storage#property-sync) 和 [Firefox 同步配额](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/storage/sync#storage_quotas_for_sync_data)。新增配置字段时核对 `account-sync.js` 的允许字段，避免将本机状态传入账号。
 
 配置保存在 `browser.storage.local` 的 `logictab:config`（见 `src/app/store.js`），导入 / 导出文件使用同一结构，当前为 `schemaVersion: 2`。一条规则对应一个标签页分组，`patterns` 里多个匹配路径任一命中即归组，数组顺序即优先级：
 
