@@ -1,16 +1,19 @@
-import { compilePattern, normalizeTitleRule } from './title-rule.js';
+import { compilePattern, isValidTitleFlags, normalizeTitleRule } from './title-rule.js';
 
 /** 两种 AI 编写入口共用同一份双源重命名语法。 */
 export function titleRuleSyntax(language = 'zh', compact = false) {
+  const flags = language === 'en'
+    ? 'Optional titleFlags accepts "" (default) or "i" to ignore case in titlePattern only. URLs remain case-sensitive.'
+    : '每条规则可选填 titleFlags，仅允许 ""（默认区分大小写）或 "i"（仅标题忽略大小写），URL 始终区分大小写。';
   if (compact) return language === 'en'
-    ? 'titleRule: {enabled:true,rules:[{description,titlePattern,urlPattern,replacement}],testCases:[{title,url}]}. Conditions are JavaScript full-match regexes, without / delimiters or flags. Leave either empty, but not both; both must match when provided. Add .* for variants. First match wins; replacement is the complete new title. Use ${title.1}/${url.1} or ${title.name}/${url.name} for captures, .0 for the whole input, $$ for a dollar sign; never legacy $1. Escape backslashes in JSON. Root globalTitleRule uses the same structure and takes priority.'
-    : 'titleRule: {enabled:true,rules:[{description,titlePattern,urlPattern,replacement}],testCases:[{title,url}]}。条件是完整匹配的 JavaScript 正则，不带 / 分隔符或标志位；可留空一个，同时填写须同时命中，变体显式加 .*。首条命中生效，replacement 是完整新标题。捕获用 ${title.1}/${url.1} 或 ${title.name}/${url.name}，.0 表示完整输入，$$ 表示美元符号，不用旧式 $1；JSON 反斜杠需转义。根级 globalTitleRule 结构相同，优先于组内命名。';
+    ? 'titleRule: {enabled:true,rules:[{description,titlePattern,urlPattern,replacement}],testCases:[{title,url}]}. Conditions are JavaScript full-match regexes, without / delimiters. ' + flags + ' Leave either empty, but not both; both must match when provided. Add .* for variants. First match wins; replacement is the complete new title. Use ${title.1}/${url.1} or ${title.name}/${url.name} for captures, .0 for the whole input, $$ for a dollar sign; never legacy $1. Escape backslashes in JSON. Root globalTitleRule uses the same structure and takes priority.'
+    : 'titleRule: {enabled:true,rules:[{description,titlePattern,urlPattern,replacement}],testCases:[{title,url}]}。条件是完整匹配的 JavaScript 正则，不带 / 分隔符。' + flags + '可留空一个，同时填写须同时命中，变体显式加 .*。首条命中生效，replacement 是完整新标题。捕获用 ${title.1}/${url.1} 或 ${title.name}/${url.name}，.0 表示完整输入，$$ 表示美元符号，不用旧式 $1；JSON 反斜杠需转义。根级 globalTitleRule 结构相同，优先于组内命名。';
   return language === 'en' ? `Each rule has description, titlePattern, urlPattern, replacement (all strings).
-Conditions are JavaScript regular expressions without / delimiters or flags, implicitly anchored to match the ENTIRE title/URL. Empty means unrestricted; at least one condition is required; both must match when provided. Add .* explicitly for variable paths/query strings. Rules run in order; the first match wins.
+Conditions are JavaScript regular expressions without / delimiters, implicitly anchored to match the ENTIRE title/URL. ${flags} Empty means unrestricted; at least one condition is required; both must match when provided. Add .* explicitly for variable paths/query strings. Rules run in order; the first match wins.
 These rules only rename tabs; they do not change rule group membership. Global title rules take priority over group title rules. Group title rules only apply to URLs belonging to that rule group.
 replacement is the COMPLETE new title, not a substring replacement. Use \${title.1}, \${url.1} for numbered groups; \${title.name}, \${url.name} for named groups; index 0 means the whole title/URL. Use $$ for a literal dollar sign. Do not use legacy $1 or pattern fields. Escape backslashes in JSON.
 testCases is an array of {"title":"original title","url":"full URL"}.` : `每条规则包含 description、titlePattern、urlPattern、replacement 四个字符串字段。
-条件使用 JavaScript 正则表达式，不带 / 分隔符或标志位；隐含起止边界，完整匹配整个标题或 URL。留空表示不限制，但两个条件至少填写一个，同时填写时必须同时命中。路径、查询参数等变体需显式加 .*。规则按顺序执行，首条命中生效。
+条件使用 JavaScript 正则表达式，不带 / 分隔符，隐含起止边界，完整匹配整个标题或 URL。${flags}留空表示不限制，但两个条件至少填写一个，同时填写时必须同时命中。路径、查询参数等变体需显式加 .*。规则按顺序执行，首条命中生效。
 这里只修改标题，不改变规则组归属。全局命名优先于规则组内命名，组内命名仅适用于归属该规则组的地址。
 replacement 是完整的新标题，不是局部替换。编号捕获组使用 \${title.1}、\${url.1}，命名捕获组使用 \${title.name}、\${url.name}，编号 0 表示完整标题或 URL。$$ 表示字面量美元符号，不使用旧式 $1 或 pattern 字段。JSON 中的反斜杠需转义。
 testCases 是 {"title":"原标题","url":"完整URL"} 对象的数组。`;
@@ -60,9 +63,10 @@ export function parseTitleRuleFragment(text) {
   }
   for (const entry of raw.rules) {
     if (!entry || Array.isArray(entry) || ['titlePattern', 'urlPattern', 'replacement', 'description'].some(key => typeof entry[key] !== 'string') ||
-        Object.keys(entry).some(key => !['titlePattern', 'urlPattern', 'replacement', 'description'].includes(key)) ||
+        Object.keys(entry).some(key => !['titlePattern', 'titleFlags', 'urlPattern', 'replacement', 'description'].includes(key)) ||
         (!entry.titlePattern.trim() && !entry.urlPattern.trim())) throw new Error('每条规则必须包含描述、标题条件、URL 条件和目标文本，且至少填写一个条件');
-    try { compilePattern(entry.titlePattern); compilePattern(entry.urlPattern); }
+    if (!isValidTitleFlags(entry.titleFlags)) throw new Error('titleFlags 只能是空字符串或 "i"');
+    try { compilePattern(entry.titlePattern, entry.titleFlags); compilePattern(entry.urlPattern); }
     catch { throw new Error('规则片段中存在无效的正则表达式'); }
     const sources = { title: captures(entry.titlePattern), url: captures(entry.urlPattern) };
     for (const match of entry.replacement.matchAll(/\$\$|\$\{(title|url)\.([^}]+)\}/g)) {
