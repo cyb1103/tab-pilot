@@ -16,6 +16,7 @@ import { createRuleDrag } from './rule-drag.js';
 import packageInfo from '../../package.json' with { type: 'json' };
 import { appendRules } from '../core/append-rules.js';
 import { copyRule } from '../core/copy-rule.js';
+import { AccountSyncError, prepareAccountSync } from '../app/account-sync.js';
 import * as Store from '../app/store.js';
 import * as Rules from '../core/rules.js';
 import * as Marker from '../core/marker.js';
@@ -70,7 +71,7 @@ const SELECTED_KEY = 'logictab:selected-rule-id';
 const GLOBAL_ID = '__global__';
 const GLOBAL_TITLE_ID = '__global-title__';
 /** 有未保存修改时禁止导出，提示文案在按钮提示与状态栏共用。 */
-const UNSAVED_EXPORT_HINT = '有未保存的修改，请先「保存并应用」或「放弃修改」再导出。';
+const UNSAVED_EXPORT_HINT = '请先「保存并应用」或「放弃修改」，再导出或同步账号配置。';
 
 let state = { clickAction: Store.DEFAULT_CLICK_ACTION, language: 'auto', groupsFirst: true, autoUpdateGroupRules: true, showActionResult: true, rules: [], selectedId: null };
 let savedSnapshot = '';
@@ -2072,7 +2073,20 @@ function renderGlobalDetail() {
 
   const backup = row('导入与导出', '备份已保存的配置，或从文件、粘贴的 JSON 导入。', [exportButton, importButton]);
   backup.querySelector('.config-management-description').append(exportBlocked);
-  configBlock.append(configTitle, backup,
+  const accountButtons = [['上传已保存配置', true], ['从账号恢复', false]].map(([label, upload]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'account-sync';
+    button.textContent = label;
+    button.addEventListener('click', () => syncAccount(upload));
+    return button;
+  });
+  const account = row('浏览器账号同步', '仅手动同步。跨设备需登录同一浏览器账号并开启扩展同步。规则网址、备注和测试内容可能包含个人信息。', accountButtons);
+  const accountStatus = document.createElement('div');
+  accountStatus.id = 'account-status';
+  accountStatus.setAttribute('role', 'status');
+  account.querySelector('.config-management-description').append(accountStatus);
+  configBlock.append(configTitle, backup, account,
     row('AI 生成配置', '根据已打开的标签页生成提示词，让 AI 帮你规划规则组。', [workspaceButton]),
     row('重置配置', '恢复内置规则与默认设置。', [resetButton]));
 
@@ -2253,8 +2267,71 @@ function syncExportState() {
   const blocked = snapshot() !== savedSnapshot;
   const button = block.querySelector('.export-config');
   if (button) button.disabled = blocked;
+  for (const action of block.querySelectorAll('.account-sync')) {
+    action.disabled = blocked || busy || externalConfigChanged;
+  }
   const hint = block.querySelector('.export-blocked');
   if (hint) hint.hidden = !blocked;
+}
+
+function confirmAccountSync(upload, { localCount, remoteCount, savedAt }) {
+  const dialog = document.querySelector('.account-dialog');
+  const count = n => n === 1 ? t('共 1 个规则组') : t('共 {count} 个规则组').replace('{count}', n);
+  dialog.querySelector('h2').textContent = t(upload ? '上传已保存配置' : '从账号恢复');
+  dialog.querySelector('.local-copy').textContent = localCount === undefined ? t('内置默认配置') : count(localCount);
+  dialog.querySelector('.account-copy').textContent = savedAt === undefined ? t('暂无副本')
+    : `${new Date(savedAt).toLocaleString(document.documentElement.lang)} · ${count(remoteCount)}`;
+  dialog.querySelector('.account-effect').textContent = t(upload
+    ? '将全部已保存的设置、主题和规则写入浏览器同步存储，覆盖原账号副本。规则网址、备注和测试内容可能包含个人信息。不包含窗口、标签清单或工作区快照。'
+    : '将用账号副本覆盖本机全部设置、主题和规则，并应用到已打开的标签页。原配置将丢失，建议先导出 JSON。');
+  dialog.querySelector('.primary').textContent = t(upload ? '确认上传' : '覆盖并应用');
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true }));
+}
+
+async function commitAccountSync(transfer, upload) {
+  const main = document.querySelector('main');
+  main.inert = true;
+  busy = true;
+  syncDirtyState();
+  try {
+    await transfer.commit();
+    if (!upload) return await sendSync();
+  } finally {
+    // busy 期间会忽略其他窗口的配置通知，解除编辑锁前以本机最新配置刷新页面。
+    busy = false;
+    try {
+      await load();
+      selectGlobal();
+    } catch {
+      externalConfigChanged = true;
+      throw new AccountSyncError('无法重新读取本机配置，请刷新设置页后核对。');
+    } finally {
+      main.inert = false;
+      syncDirtyState();
+    }
+  }
+}
+
+async function syncAccount(upload) {
+  const blocked = () => busy || state.selectedId !== GLOBAL_ID || externalConfigChanged || snapshot() !== savedSnapshot;
+  if (blocked()) return;
+  const report = (kind, message) => setStatus(kind, message, null, document.getElementById('account-status') || els.status);
+  document.getElementById('account-status').textContent = '';
+  try {
+    const transfer = await prepareAccountSync(upload);
+    if (blocked() || document.querySelector('.account-dialog').open) return;
+    if (!await confirmAccountSync(upload, transfer) || blocked()) return;
+    const stats = await commitAccountSync(transfer, upload);
+    if (upload) report('ok', '已写入本机浏览器同步存储。跨设备同步进度由浏览器决定。');
+    else if (stats && !stats.failed) report('ok', '已从账号恢复配置并应用。');
+    else report('warn', '配置已恢复，部分标签页可能未应用，请重试整理标签页。');
+  } catch (err) {
+    if (err instanceof AccountSyncError) report('error', err.message);
+    else if (/quota|max_write|rate limit/i.test(String(err))) report('error', '浏览器存储容量或写入次数已达上限。请稍后重试或使用 JSON 备份。');
+    else report('error', '无法读写配置，请检查浏览器同步设置或使用 JSON 备份。');
+  }
 }
 
 /** 导出内容：调用前已确认没有未保存的修改，所以与存储里的配置一致。 */
