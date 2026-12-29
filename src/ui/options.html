@@ -258,6 +258,13 @@
   .config-management-description .hint { margin: 5px 0 0; }
   .config-management-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .config-management-actions button { white-space: nowrap; }
+  #account-status:not(:empty) { margin-top: 8px; }
+  .account-dialog { max-width: 500px; }
+  .account-dialog h2 { margin: 0; font-size: 18px; }
+  .account-dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; padding: 14px 16px; background: var(--panel); border-radius: 8px; }
+  .account-dialog dt { color: var(--muted); }
+  .account-dialog dd { margin: 0; text-align: end; }
+  .account-dialog form { margin-top: 18px; flex-wrap: wrap; }
   .config-reset:hover:not(:disabled) { color: var(--error); border-color: var(--error); }
   .config-import-dialog { max-width: 720px; }
   .config-import-source { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
@@ -891,6 +898,19 @@
     <section class="detail" id="detail"></section>
   </div>
 </main>
+<dialog class="ai-title-dialog account-dialog" aria-labelledby="account-heading">
+  <h2 id="account-heading"></h2>
+  <dl>
+    <dt>本机配置</dt><dd class="local-copy"></dd>
+    <dt>账号副本</dt><dd class="account-copy"></dd>
+  </dl>
+  <p class="account-effect"></p>
+  <p class="hint small">跨设备使用需登录同一浏览器账号并开启扩展同步。其他设备的更改可能尚未到达，请避免同时上传。</p>
+  <form method="dialog" class="ai-title-footer">
+    <button value="cancel" autofocus>取消</button>
+    <button value="confirm" class="primary"></button>
+  </form>
+</dialog>
 <script src="options.js"></script>
 </body>
 </html>

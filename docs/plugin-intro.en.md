@@ -1,6 +1,6 @@
 # LogicTab — Plugin Overview
 
-LogicTab (Chinese name: 罗集) is a local tab manager for Firefox, Chrome, and Edge. Shared URL rules group and color tabs, mark pages, and rewrite titles. It makes no network requests and uploads no data.
+LogicTab (Chinese name: 罗集) is a local tab manager for Firefox, Chrome, and Edge. Shared URL rules group and color tabs, mark pages, and rewrite titles. Settings stay on your device by default. You can manually sync them through your browser account.
 
 ## Features
 
@@ -30,4 +30,4 @@ HTTP/HTTPS content scripts provide page markers and title rewriting. Firefox use
 
 Automatically opening a popup after grouping requires Firefox 149+ / Chromium 127+. Older versions or failed attempts use a badge so users can click the icon to respond. Core features support Firefox 140+ / Chromium 116+.
 
-No network requests, uploads, analytics, or telemetry. Before sharing prompts with an AI, you can redact sensitive titles, URLs, and configuration data. Config and pending confirmations stay on the device; logs remain in memory and the console. See the [PRD](PRD.md) for current source features and browser validation; this overview does not indicate store release status.
+LogicTab sends no data directly to external services and has no analytics or telemetry. Only after you confirm an upload can the browser sync saved settings, themes and rules. These can contain URLs, notes and test data. Windows, tab lists, workspace snapshots and pending confirmations are excluded. You can redact sensitive information before sharing prompts with an AI. Logs remain in memory and the console. See the [PRD](PRD.md) for current source features and browser validation. This overview does not indicate store release status.
