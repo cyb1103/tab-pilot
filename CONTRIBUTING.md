@@ -126,6 +126,7 @@ npm run build:edge     # 仅 Edge
 | 图标右键选项 | Firefox 使用 menus 权限创建 action 上下文菜单；Chromium 使用 options_ui 提供的默认入口 |
 | 标签页右键生成规则草稿 | 与快捷重命名共用标签页菜单注册。后台用 `#draft=<tabId>` 打开或定位同窗口配置页，配置页消费后清除片段，按当前窗口读取目标和群组，不写入配置或待处理队列 |
 | 命令面板 | `commands.onCommand` 打开 `popup.html?commands=<windowId>` 独立扩展窗口，绕过图标默认动作。后台仅允许此地址对对应窗口请求 `syncCollapseInactive`，普通 popup 保留原校验 |
+| 当前规则设置 | 动作菜单通过 `options.html#rule=<encodeURIComponent(id)>` 定位分组。配置页在首次加载和 `hashchange` 时只消费 `#rule=` 片段，不重载已有草稿 |
 | 标签页快捷重命名 | Firefox 复用 menus，Chromium 声明 contextMenus；tab 上下文 Chrome 150 起支持，旧版注册失败安全降级，Edge 已验证通过；复用普通工具栏 popup；右键目标按窗口暂存，popup 读取后消费，不触发工具栏动作或自动关闭计时 |
 | 自动打开 popup | 后台打开要求 Firefox 149+ / Chromium 127+；旧版或失败时显示角标，引导点击图标，不提升最低版本 |
 

@@ -250,6 +250,9 @@ const EN = {
 
   'LogicTab 操作': 'LogicTab Actions',
   '命令面板': 'Command palette',
+  '当前规则设置': 'Current rule settings',
+  '当前页面没有匹配的已启用规则组。': 'No enabled rule group matches this page.',
+  '当前草稿中没有该规则组，已保留原有修改。': 'This rule group is missing from the current draft. Your changes are intact.',
   '搜索标签页标题、网址或操作': 'Search tab titles, URLs or actions',
   '快捷操作': 'Quick actions',
   '没有匹配的标签页或操作。': 'No matching tabs or actions.',

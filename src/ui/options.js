@@ -351,6 +351,22 @@ function selectRule(id) {
   renderDetail();
 }
 
+function consumeRuleLink() {
+  const draft = /^#draft=(\d+)$/.exec(location.hash);
+  if (!draft && !location.hash.startsWith('#rule=')) return;
+  const id = new URLSearchParams(location.hash.slice(1)).get('rule');
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if (draft) return addRulesFromWindow(Number(draft[1]));
+  const item = listItemFor(id);
+  if (!item) {
+    setStatus('warn', '当前草稿中没有该规则组，已保留原有修改。');
+    return;
+  }
+  closeMenus();
+  selectRule(id);
+  item.scrollIntoView({ block: 'nearest' });
+}
+
 function listItemFor(id) {
   for (const item of els.list.querySelectorAll('.group-item')) {
     if (item.dataset.id === id) return item;
@@ -500,13 +516,6 @@ async function addRulesFromWindow(tabId = null) {
     busy = false;
     syncDirtyState();
   }
-}
-
-function readDraftRequest() {
-  const match = /^#draft=(\d+)$/.exec(location.hash);
-  if (!match) return;
-  history.replaceState(null, '', location.pathname);
-  return addRulesFromWindow(Number(match[1]));
 }
 
 function addRule() {
@@ -2795,7 +2804,7 @@ els.version.textContent = `v${packageInfo.version}`;
 load()
   .then(() => syncPermissionState())
   .then(() => {
-    window.addEventListener('hashchange', readDraftRequest);
-    return readDraftRequest();
+    window.addEventListener('hashchange', consumeRuleLink);
+    return consumeRuleLink();
   })
   .catch((err) => setStatus('error', `读取配置失败：${String(err)}`));

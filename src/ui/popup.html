@@ -19,6 +19,8 @@
     #pattern, #renameTitle { box-sizing: border-box; width: 100%; font: inherit; padding: 6px 8px; margin: 4px 0 10px; }
     #actionMenu { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
     #actionMenu button { width: 100%; padding: 8px 10px; text-align: left; }
+    #actionMenu .buttons button { padding-inline: 4px; text-align: center; border-color: color-mix(in srgb, #4285f4 45%, Canvas); background: color-mix(in srgb, #4285f4 10%, Canvas); }
+    #actionMenu button:hover { background: color-mix(in srgb, #4285f4 18%, Canvas); }
     body.palette { width: 460px; font: inherit; }
     body.detached { width: auto; }
     #commandPalette { --muted: color-mix(in srgb, CanvasText 64%, Canvas); --line: color-mix(in srgb, CanvasText 18%, Canvas); }
@@ -78,7 +80,12 @@
         <button id="settings" type="button">Settings</button>
       </div>
     </header>
-    <div id="actionMenu" hidden></div>
+    <div id="actionMenu" hidden>
+      <div class="buttons">
+        <button type="button" id="showCommands">命令面板</button>
+        <button type="button" id="currentRule">当前规则设置</button>
+      </div>
+    </div>
     <section id="commandPalette" hidden>
       <header>
         <strong><img src="../../icons/icon-32.png" width="24" height="24" alt="">LogicTab <span id="commandTitle"></span></strong>
