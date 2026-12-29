@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogicTab 工作区</title>
+  <link rel="icon" href="../../icons/icon-32.png">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7fb; --card: #fff; --fg: #202637; --muted: #616b7e; --border: #dfe3ed;
+      --accent: #245bda; --soft: #eef3ff; --error: #b3261e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #16181f; --card: #22252f; --fg: #f0f1f6; --muted: #b0b7cb; --border: #393d49;
+        --accent: #a1bdff; --soft: #2b3751; --error: #ffb4ab;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, "Segoe UI", sans-serif; }
+    header { border-bottom: 1px solid var(--border); background: var(--card); }
+    .wrap { max-width: 780px; padding-inline: 28px; margin: 0 auto; }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    header .wrap { height: 64px; font-size: 16px; }
+    header span { padding-left: 16px; margin-left: 6px; border-left: 1px solid var(--border); color: var(--muted); }
+    main { padding-block: 32px 60px; }
+    h1, h2, h3, p { margin: 0; overflow-wrap: anywhere; }
+    h1 { font-size: 26px; margin-right: 8px; }
+    h2 { margin-top: 32px; font-size: 17px; }
+    h3 { font-size: 15px; }
+    input, button { padding: 8px 14px; font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+    input { min-width: 0; max-width: 100%; width: 290px; }
+    button { cursor: pointer; font-weight: 500; }
+    button:hover { background: var(--soft); border-color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .primary { color: #fff; background: #2563eb; border-color: transparent; }
+    .primary:hover { background: #1d4ed8; }
+    .quiet { color: var(--muted); background: transparent; border-color: transparent; }
+    .quiet:hover { color: var(--error); border-color: transparent; }
+    p { color: var(--muted); font-size: 13px; }
+    #status:not(:empty) { margin-bottom: 18px; color: var(--accent); }
+    #status.error { color: var(--error); }
+    #editor { margin-top: 16px; }
+    #input { flex: 1 1 260px; }
+    .card { margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 6px; }
+    .snapshot { padding: 18px; }
+    .snapshot p { margin: 6px 0 14px; }
+    .snapshot button { padding: 6px 12px; font-size: 13px; }
+    .snapshot .restore { background: var(--soft); border-color: transparent; color: var(--accent); }
+    .snapshot .restore:hover { border-color: var(--accent); }
+    #save { margin-left: auto; }
+    #notice { margin: 8px 0 0; }
+    #snapshots > p { padding: 24px 18px; text-align: center; }
+    @media (max-width: 640px) {
+      .wrap { padding-inline: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap row"><img src="../../icons/icon-48.png" width="32" height="32" alt=""><strong>LogicTab</strong><span>工作区</span></div>
+  </header>
+  <main class="wrap">
+    <p id="status" role="status"></p>
+    <div id="workspace" hidden>
+      <h1>工作区快照</h1>
+      <form class="row" id="editor">
+        <input id="input" required maxlength="80" pattern=".*\S.*" placeholder="快照名称" aria-label="快照名称" autocomplete="off">
+        <button id="save" type="submit" class="primary" aria-describedby="notice">保存快照</button>
+      </form>
+      <p id="notice">快照仅保存在本机，包含完整的 HTTP(S) 网址。保存前请检查敏感参数。</p>
+      <h2>本机快照</h2>
+      <div id="snapshots"></div>
+    </div>
+  </main>
+  <script src="workspaces.js"></script>
+</body>
+</html>

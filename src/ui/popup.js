@@ -3,6 +3,7 @@ import { startQuickRename } from './quick-rename.js';
 import { showDuplicateTabs } from './duplicate-tabs.js';
 import browser from '../platform/browser.js';
 import { loadConfig } from '../app/store.js';
+import { openWorkspaces } from '../app/workspaces.js';
 import { resolveLanguage, setLanguage, t } from './i18n.js';
 import { toolbarFeedback } from '../core/toolbar-feedback.js';
 
@@ -60,6 +61,24 @@ export async function startPopup(api = browser, doc = document, view = window, r
     settings.textContent = t('设置');
     status.textContent = t('正在执行…');
     const current = await api.windows.getCurrent();
+    const workspaces = doc.getElementById('workspaces');
+    if (workspaces) {
+      workspaces.textContent = t('工作区');
+      workspaces.disabled = current.incognito || current.type !== 'normal';
+      if (workspaces.disabled) workspaces.title = t('工作区仅适用于非隐私普通窗口。');
+      workspaces.addEventListener('pointerenter', cancelClose);
+      workspaces.addEventListener('click', async () => {
+        cancelClose();
+        try {
+          await openWorkspaces(current.id);
+          view.close();
+        } catch {
+          status.hidden = false;
+          status.className = 'error';
+          status.textContent = t('无法打开工作区，请重试。');
+        }
+      });
+    }
     const rename = await api.runtime.sendMessage({ type: 'quick-rename-pending', windowId: current.id });
     if (rename?.tabId !== undefined) {
       cancelClose();

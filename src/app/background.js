@@ -9,6 +9,8 @@ import { createManualGroupController } from './manual-group.js';
 import { registerToolbarMenu } from './toolbar-menu.js';
 import { toolbarFeedback } from '../core/toolbar-feedback.js';
 import { groupsFirst } from './tab-order.js';
+import { WORKSPACES_PAGE } from './workspaces.js';
+import { restoreSnapshot, restoringWindows, loadingTabs } from './workspace-snapshots.js';
 import * as Rules from '../core/rules.js';
 import * as Store from './store.js';
 import * as Actions from './actions.js';
@@ -57,7 +59,7 @@ function persistGroupOrderState() {
 }
 
 function requestWindowOrder(windowId) {
-  if (!Number.isInteger(windowId)) return;
+  if (!Number.isInteger(windowId) || restoringWindows.has(windowId)) return;
   orderWindows.add(windowId);
   manualGroup.deferPopup(windowId);
   if (orderTimer !== null) clearTimeout(orderTimer);
@@ -81,7 +83,8 @@ async function orderGroups(options = {}) {
   await groupOrderReady;
   if (Number.isInteger(options.windowId)) orderingWindows.add(options.windowId);
   try {
-    return await groupsFirst({ ...options, shouldDeferWindow: windowId => groupOrderGuard.shouldDefer(windowId) });
+    return await groupsFirst({ ...options, shouldDeferWindow: windowId =>
+      restoringWindows.has(windowId) || groupOrderGuard.shouldDefer(windowId) });
   } finally {
     if (Number.isInteger(options.windowId)) orderingWindows.delete(options.windowId);
   }
@@ -113,7 +116,7 @@ function automaticGroupsNamed(results, windowId, title) {
 }
 
 const DEBOUNCE_MS = 50;
-const IGNORED_PREFIXES = ['about:', 'moz-extension:', 'chrome:', 'resource:', 'view-source:'];
+const IGNORED_PREFIXES = ['about:', 'moz-extension:', 'chrome-extension:', 'chrome:', 'resource:', 'view-source:'];
 
 /** tabId -> 事件项，合并最新状态与分组变化标记。 */
 const pending = new Map();
@@ -319,6 +322,7 @@ async function syncAll(options) {
   const stats = { checked: 0, grouped: 0, ungrouped: 0, skipped: 0, failed: 0 };
 
   for (const [windowId, windowTabs] of byWindow) {
+    if (restoringWindows.has(windowId)) continue;
     for (const tab of windowTabs) {
       if (isIgnorable(tab.url || tab.pendingUrl)) continue;
       stats.checked += 1;
@@ -471,8 +475,11 @@ async function executeToolbarClick(tab, action) {
 }
 
 browser.tabs.onCreated.addListener((tab) => {
+  if (restoringWindows.has(tab.windowId)) return;
   schedule(tab, { groupChanged: Number.isInteger(tab?.groupId) && tab.groupId >= 0 });
 });
+
+browser.tabs.onRemoved?.addListener(tabId => loadingTabs.delete(tabId));
 
 /** URL 更新独立刷新页面效果，不依赖群组开关、阈值或动作结果。 */
 async function refreshNavigatedPage(tabId) {
@@ -485,6 +492,11 @@ async function refreshNavigatedPage(tabId) {
 
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.url) refreshNavigatedPage(tabId);
+  if (loadingTabs.has(tabId) && (changeInfo.status || changeInfo.url)) {
+    if (changeInfo.status === 'complete') loadingTabs.delete(tabId);
+    return;
+  }
+  if (restoringWindows.has(tab.windowId)) return;
   manualGroup.capture(tabId, changeInfo, tab).catch(err => Logger.warn('手动分组提示失败', String(err)));
   const navigation = changeInfo.status === 'complete' || Boolean(changeInfo.url);
   const groupChanged = Number.isInteger(changeInfo.groupId);
@@ -511,12 +523,14 @@ browser.tabs.onActivated?.addListener(async info => {
   syncGroupInteractionWatch(info.windowId);
 });
 browser.tabGroups.onCreated?.addListener(async group => {
+  if (restoringWindows.has(group.windowId)) return;
   await groupOrderReady;
   groupOrderGuard.created(group);
   persistGroupOrderState();
   syncGroupInteractionWatch(group.windowId);
 });
 browser.tabGroups.onUpdated?.addListener(async group => {
+  if (restoringWindows.has(group.windowId)) return;
   await groupOrderReady;
   groupOrderGuard.updated(group);
   persistGroupOrderState();
@@ -611,6 +625,11 @@ async function refreshPages() {
 // 避免依赖「监听器返回 Promise」这种只在 Firefox 生效的行为。
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== 'object') return undefined;
+  if (message.type === 'workspace-restore') {
+    if (!sender.tab || sender.tab.incognito || sender.url !== browser.runtime.getURL(WORKSPACES_PAGE)) return undefined;
+    restoreSnapshot(message.key).then(sendResponse).catch(() => sendResponse({ error: true }));
+    return true;
+  }
   if (message.type === 'logictab:page-interaction') {
     if (!Number.isInteger(sender?.tab?.windowId)) return undefined;
     groupOrderReady.then(() => {

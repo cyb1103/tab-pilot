@@ -39,6 +39,8 @@ src/
     manual-group.js    外部归组检测、持久化待确认项与规则追加
     strict-mode.js     导航后复查组归属并移出不匹配标签
     tab-order.js       固定标签后整组前移
+    workspaces.js      读取普通窗口及其分组，打开快照页
+    workspace-snapshots.js 本机快照的过滤、保存与新窗口恢复
     toolbar-menu.js    Firefox 图标右键选项入口
     background.js      后台入口：事件、防抖、规则编排、消息和同步
     content.js         网页入口：边框、组名标识、标题改写与监听
@@ -46,6 +48,7 @@ src/
     options.html       配置页结构与样式
     options.js         配置页入口：编辑、预览、追加/替换导入、保存、窗口生成规则
     popup.html/js      图标动作结果与手动补规则确认表单
+    workspaces.html/js 本机工作区快照的命名、保存、恢复及删除
     rule-drag.js       列表拖动事件与插入位置指示
     i18n.js            配置页中英文案与语言解析（中文 / English）
   platform/
@@ -69,7 +72,7 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 规则引擎只接收 tab、规则和上下文，不直接调用浏览器 API。后台将匹配结果交给动作层执行；存储层负责配置读写与校验。配置格式的公开约定见 [PRD 数据模型](docs/PRD.md#10-数据模型)，当前为 `schemaVersion: 2`。
 
-四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `logictab:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
+五个入口运行在独立环境：后台、配置页、popup、工作区、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `logictab:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
 
 ## 名称与内部标识
 
@@ -81,14 +84,15 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 配置页语言偏好是配置的一部分（`config.language`：`auto` / `zh` / `en`），随保存、导入导出一起迁移；manifest 的名称、描述和工具栏标题通过 `_locales/en`、`_locales/zh_CN` 与 `__MSG_*` 占位符由浏览器语言决定，不受配置页手动切换影响。
 
-esbuild 将以下四个入口及其依赖分别打包为普通 IIFE 脚本：
+esbuild 将以下五个入口及其依赖分别打包为普通 IIFE 脚本：
 
 - `src/app/background.js`
 - `src/app/content.js`
 - `src/ui/options.js`
 - `src/ui/popup.js`
+- `src/ui/workspaces.js`
 
-产物保留相同相对路径，不含运行时模块导入；manifest 的后台、内容脚本、配置页及 popup 各加载自己的单一入口。仅后台的 `globalThis.LogicTabDebug` 作为控制台调试接口保留，内部模块不挂到全局。
+产物保留相同相对路径，不含运行时模块导入。快照页由 popup 打开，不替换浏览器新标签页。仅后台的 `globalThis.LogicTabDebug` 作为控制台调试接口保留，内部模块不挂到全局。
 
 ```bash
 npm run build          # 同时构建三个目标
@@ -125,6 +129,8 @@ npm run build:edge     # 仅 Edge
 后台打开 popup 的版本边界见 [Firefox 官方说明](https://blog.mozilla.org/addons/2026/04/23/webextensions-api-changes-firefox-149-152/) 和 [Chromium action.openPopup](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)。这不影响用户直接点击图标打开 popup。
 
 事件页和 service worker 都可能被回收。内存日志、tab 事件防抖队列和自动归组抑制标记不持久化；手动补规则的待确认项保存在 storage.local 的 `logictab:manual-group-requests`，不属于导出配置。手动命名期间的前置等待状态独立保存在 storage.local 的 `logictab:group-order-editing`，后台重建后按实际仍存在的群组恢复，不属于导出配置。不能将进程一直存活作为业务前提。后台通过 tabs.onUpdated 的 URL 变化定向通知内容脚本，页面重新查询规则并同步高亮和标题；该通知独立于归组、阈值和严格模式的执行。内容脚本保留 popstate / hashchange 监听及独立的 1.5 秒 URL 兜底，未命中或关闭重命名时也运行；标题变更另由 MutationObserver 监听。相同 URL 的重复导航请求合并，配置变更仍强制刷新，过期响应被丢弃。
+
+工作区快照按 `logictab:workspace-snapshot:<UUID>` 分别写入 `storage.local`，与配置、同步及导入导出独立。快照页发送 `workspace-restore`，后台只接受来自该页的快照键，自行读取及校验地址。恢复期间跳过目标窗口的自动整理，慢加载网页跳过首次加载事件。打包冒烟测试仍只覆盖原四个入口，验收时另查三个目标 ZIP 中的 `src/ui/workspaces.html` 和 `src/ui/workspaces.js`。
 
 ## 配置格式
 
