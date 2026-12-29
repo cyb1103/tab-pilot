@@ -191,6 +191,11 @@ const EN = {
   '已加入匹配规则。': 'Match pattern added.',
 
   'LogicTab 操作': 'LogicTab Actions',
+  '命令面板': 'Command palette',
+  '搜索标签页标题、网址或操作': 'Search tab titles, URLs or actions',
+  '快捷操作': 'Quick actions',
+  '没有匹配的标签页或操作。': 'No matching tabs or actions.',
+  '↑ ↓ 选择　Enter 执行　Esc 关闭': '↑ ↓ Select　Enter Run　Esc Close',
   '设置': 'Settings',
   '正在执行…': 'Working…',
   '无法打开设置，请重试。': 'Could not open settings. Try again.',

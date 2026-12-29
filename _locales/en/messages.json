@@ -11,6 +11,9 @@
   "optionsMenu": {
     "message": "Options"
   },
+  "openCommandPalette": {
+    "message": "Open the LogicTab command palette"
+  },
   "quickRenameMenu": {
     "message": "Rename tab…"
   }

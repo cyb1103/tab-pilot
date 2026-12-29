@@ -45,7 +45,8 @@ src/
   ui/
     options.html       配置页结构与样式
     options.js         配置页入口：编辑、预览、追加/替换导入、保存、窗口生成规则
-    popup.html/js      图标动作结果与手动补规则确认表单
+    popup.html/js      图标动作、手动补规则确认表单和命令面板入口
+    command-palette.js 当前窗口标签搜索、快捷操作及键盘导航
     rule-drag.js       列表拖动事件与插入位置指示
     i18n.js            配置页中英文案与语言解析（中文 / English）
   platform/
@@ -119,6 +120,7 @@ npm run build:edge     # 仅 Edge
 | 消息响应 | 后台使用 `sendResponse` + `return true` 异步回复 |
 | 分组 API | 自动归组使用动作层；分组前置使用 tabGroups.move 整组移动，严格模式使用 tabs.ungroup；需实测成员、顺序、折叠和窗口隔离 |
 | 图标右键选项 | Firefox 使用 menus 权限创建 action 上下文菜单；Chromium 使用 options_ui 提供的默认入口 |
+| 命令面板 | 图标菜单在 popup 内打开面板。`commands.onCommand` 打开 `popup.html?commands=<windowId>` 独立扩展窗口，绕过图标默认动作。后台仅允许此地址对对应窗口请求 `syncCollapseInactive`，普通 popup 保留原校验 |
 | 标签页快捷重命名 | Firefox 复用 menus，Chromium 声明 contextMenus；tab 上下文 Chrome 150 起支持，旧版注册失败安全降级，Edge 已验证通过；复用普通工具栏 popup；右键目标按窗口暂存，popup 读取后消费，不触发工具栏动作或自动关闭计时 |
 | 自动打开 popup | 后台打开要求 Firefox 149+ / Chromium 127+；旧版或失败时显示角标，引导点击图标，不提升最低版本 |
 
