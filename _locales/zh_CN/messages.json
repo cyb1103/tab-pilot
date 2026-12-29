@@ -11,6 +11,9 @@
   "optionsMenu": {
     "message": "选项"
   },
+  "openCommandPalette": {
+    "message": "打开 LogicTab 命令面板"
+  },
   "quickRenameMenu": {
     "message": "重命名标签页…"
   }
