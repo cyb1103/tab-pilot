@@ -1,11 +1,31 @@
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
+import { match } from '../core/rules.js';
 import { startQuickRename } from './quick-rename.js';
 import { showDuplicateTabs } from './duplicate-tabs.js';
 import { showCommandPalette } from './command-palette.js';
 import browser from '../platform/browser.js';
 import { loadConfig } from '../app/store.js';
-import { resolveLanguage, setLanguage, t } from './i18n.js';
+import { applyI18n, resolveLanguage, setLanguage, t } from './i18n.js';
 import { toolbarFeedback } from '../core/toolbar-feedback.js';
+
+async function openCurrentRule(api, windowId, rules) {
+  const tabs = await api.tabs.query({});
+  const active = tabs.find(tab => tab.windowId === windowId && tab.active);
+  const hit = /^https?:\/\//i.test(active?.url || active?.pendingUrl || '') && match(active, rules);
+  if (!hit) return false;
+  const page = api.runtime.getURL('src/ui/options.html');
+  const url = page + '#rule=' + encodeURIComponent(hit.ruleId);
+  const editors = tabs.filter(tab => tab.incognito === active.incognito && tab.url?.split('#')[0] === page);
+  const editor = editors.find(tab => tab.windowId === windowId) || editors[0];
+  if (editor) {
+    // 只切换片段，让已打开的配置页保留内存中的草稿。
+    await api.tabs.update(editor.id, { url, active: true });
+    if (editor.windowId !== windowId) await api.windows.update(editor.windowId, { focused: true });
+  } else {
+    await api.tabs.create({ windowId, url });
+  }
+  return true;
+}
 
 /** popup 负责展示，耗时动作由后台执行；后续可在面板内扩展操作。 */
 export async function startPopup(api = browser, doc = document, view = window, readConfig = loadConfig) {
@@ -177,8 +197,33 @@ export async function startPopup(api = browser, doc = document, view = window, r
       cancelClose();
       status.hidden = true;
       const menu = doc.getElementById('actionMenu');
+      applyI18n(menu);
       menu.hidden = false;
       let busy = false;
+      doc.getElementById('showCommands')?.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        menu.hidden = true;
+        try { await openCommands(); }
+        catch { showFailure(); }
+      });
+      doc.getElementById('currentRule')?.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          if (await openCurrentRule(api, current.id, config.rules)) {
+            view.close();
+            return;
+          }
+          status.hidden = false;
+          status.className = '';
+          status.textContent = t('当前页面没有匹配的已启用规则组。');
+        } catch {
+          status.hidden = false;
+          status.className = 'error';
+          status.textContent = t('无法打开设置，请重试。');
+        } finally { busy = false; }
+      });
       for (const [action, label] of TOOLBAR_ACTIONS) {
         if (action === 'actionMenu') continue;
         const button = doc.createElement('button');

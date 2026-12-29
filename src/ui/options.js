@@ -330,6 +330,20 @@ function selectRule(id) {
   renderDetail();
 }
 
+function consumeRuleLink() {
+  if (!location.hash.startsWith('#rule=')) return;
+  const id = new URLSearchParams(location.hash.slice(1)).get('rule');
+  history.replaceState(history.state, '', location.pathname + location.search);
+  const item = listItemFor(id);
+  if (!item) {
+    setStatus('warn', '当前草稿中没有该规则组，已保留原有修改。');
+    return;
+  }
+  closeMenus();
+  selectRule(id);
+  item.scrollIntoView({ block: 'nearest' });
+}
+
 function listItemFor(id) {
   for (const item of els.list.querySelectorAll('.group-item')) {
     if (item.dataset.id === id) return item;
@@ -2630,5 +2644,9 @@ document.addEventListener('keydown', (event) => {
 
 els.version.textContent = `v${packageInfo.version}`;
 load()
-  .then(() => syncPermissionState())
+  .then(() => {
+    window.addEventListener('hashchange', consumeRuleLink);
+    consumeRuleLink();
+    return syncPermissionState();
+  })
   .catch((err) => setStatus('error', `读取配置失败：${String(err)}`));
