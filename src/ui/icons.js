@@ -6,6 +6,8 @@ const paths = {
   'collapse-all': ['m7 4 5 5 5-5', 'm7 20 5-5 5 5'],
   'arrow-up': ['M12 19V5', 'm5 12 7-7 7 7'],
   'arrow-down': ['M12 5v14', 'm5 12 7 7 7-7'],
+  settings: ['M3 7h4m4 0h10M3 17h10m4 0h4', 'M7 4h4v6H7zM13 14h4v6h-4z'],
+  tab: ['M3 5h18v14H3z', 'M3 9h18'],
   plus: ['M12 5v14', 'M5 12h14'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   close: ['m6 6 12 12', 'M6 18 18 6'],

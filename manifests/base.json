@@ -9,6 +9,12 @@
     "tabGroups",
     "storage"
   ],
+  "commands": {
+    "open-command-palette": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "__MSG_openCommandPalette__"
+    }
+  },
   "action": {
     "default_popup": "src/ui/popup.html",
     "default_title": "__MSG_actionTitle__",

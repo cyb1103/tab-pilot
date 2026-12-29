@@ -1,6 +1,7 @@
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
 import { startQuickRename } from './quick-rename.js';
 import { showDuplicateTabs } from './duplicate-tabs.js';
+import { showCommandPalette } from './command-palette.js';
 import browser from '../platform/browser.js';
 import { loadConfig } from '../app/store.js';
 import { openWorkspaces } from '../app/workspaces.js';
@@ -40,16 +41,18 @@ export async function startPopup(api = browser, doc = document, view = window, r
   // 用户操作面板时保持打开，为设置入口和后续交互留出时间。
   settings.addEventListener('pointerenter', cancelClose);
   panel.addEventListener('keydown', cancelClose);
-  settings.addEventListener('click', async () => {
+  const openSettings = async () => {
     cancelClose();
     try {
       await api.runtime.openOptionsPage();
       view.close();
     } catch {
+      status.hidden = false;
       status.textContent = t('无法打开设置，请重试。');
       status.className = 'error';
     }
-  });
+  };
+  settings.addEventListener('click', openSettings);
   try {
     const { config } = await readConfig();
     showActionResult = config.showActionResult !== false;
@@ -60,9 +63,10 @@ export async function startPopup(api = browser, doc = document, view = window, r
     doc.title = t('LogicTab 操作');
     settings.textContent = t('设置');
     status.textContent = t('正在执行…');
-    const current = await api.windows.getCurrent();
+    const commandWindow = view.location?.search.match(/^\?commands=(\d+)$/);
+    const current = commandWindow ? { id: Number(commandWindow[1]) } : await api.windows.getCurrent();
     const workspaces = doc.getElementById('workspaces');
-    if (workspaces) {
+    if (workspaces && !commandWindow) {
       workspaces.textContent = t('工作区');
       workspaces.disabled = current.incognito || current.type !== 'normal';
       if (workspaces.disabled) workspaces.title = t('工作区仅适用于非隐私普通窗口。');
@@ -78,6 +82,30 @@ export async function startPopup(api = browser, doc = document, view = window, r
           status.textContent = t('无法打开工作区，请重试。');
         }
       });
+    }
+    const executeToolbar = async requestedAction => {
+      status.hidden = !showActionResult;
+      status.textContent = t('正在执行…');
+      const response = await api.runtime.sendMessage({ type: 'toolbar-execute', windowId: current.id,
+        ...(requestedAction === undefined ? {} : { action: requestedAction }) });
+      if (!showActionResult) { view.close(); return; }
+      if (!response || typeof response.text !== 'string') throw new Error('No result');
+      status.textContent = response.text;
+      status.className = response.ok ? '' : 'error';
+      closeAfterResult();
+    };
+    const openCommands = () => showCommandPalette(api, doc, view, current.id, openSettings, async () => {
+      doc.getElementById('commandPalette').hidden = true;
+      doc.getElementById('popupHeader').hidden = false;
+      interacted = false;
+      try { await executeToolbar('syncCollapseInactive'); }
+      catch { showFailure(); }
+    });
+    if (commandWindow) {
+      if (workspaces) workspaces.hidden = true;
+      doc.body.classList.add('detached');
+      await openCommands();
+      return;
     }
     const rename = await api.runtime.sendMessage({ type: 'quick-rename-pending', windowId: current.id });
     if (rename?.tabId !== undefined) {
@@ -163,15 +191,7 @@ export async function startPopup(api = browser, doc = document, view = window, r
         await startQuickRename(api, doc, view, request, config);
         return;
       }
-      status.hidden = !showActionResult;
-      status.textContent = t('正在执行…');
-      const response = await api.runtime.sendMessage({ type: 'toolbar-execute', windowId: current.id,
-        ...(requestedAction === undefined ? {} : { action: requestedAction }) });
-      if (!showActionResult) { view.close(); return; }
-      if (!response || typeof response.text !== 'string') throw new Error('No result');
-      status.textContent = response.text;
-      status.className = response.ok ? '' : 'error';
-      closeAfterResult();
+      await executeToolbar(requestedAction);
     };
     if (config.clickAction === 'actionMenu') {
       cancelClose();

@@ -27,6 +27,21 @@ const manualGroup = createManualGroupController(browser, Store, () => syncAll(),
 
 registerToolbarMenu(browser, error => Logger.warn('图标选项菜单操作失败', error));
 
+// 独立的扩展窗口不依赖网页注入或 action.openPopup，也不会触发图标默认动作。
+browser.commands?.onCommand.addListener(async (command, tab) => {
+  if (command !== 'open-command-palette') return;
+  try {
+    const source = tab ?? (await browser.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+    if (!Number.isInteger(source?.windowId) || source.windowId < 0) return;
+    await browser.windows.create({
+      type: 'popup', width: 500, height: 530, incognito: source.incognito,
+      url: browser.runtime.getURL('src/ui/popup.html') + '?commands=' + source.windowId
+    });
+  } catch (err) {
+    Logger.warn('打开命令面板失败', String(err));
+  }
+});
+
 const quickRename = registerQuickRename(browser, Store, error => Logger.warn('快捷重命名操作失败', error));
 registerRuleDraftMenu(browser, error => Logger.warn('生成规则草稿失败', error));
 
@@ -685,8 +700,12 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === 'toolbar-execute') {
-    if (sender.tab || sender.url !== browser.runtime.getURL('src/ui/popup.html') ||
-        !Number.isInteger(message.windowId) || message.windowId < 0) return undefined;
+    if (!Number.isInteger(message.windowId) || message.windowId < 0) return undefined;
+    const popup = browser.runtime.getURL('src/ui/popup.html');
+    const fromToolbar = !sender.tab && sender.url === popup;
+    const fromPalette = sender.url === popup + '?commands=' + message.windowId &&
+      message.action === 'syncCollapseInactive';
+    if (!fromToolbar && !fromPalette) return undefined;
     if (message.action !== 'groupByDomain') {
       if (message.action !== undefined && !SYNC_ACTIONS.includes(message.action)) return undefined;
       groupOrderGuard.interaction(message.windowId);
