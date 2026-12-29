@@ -357,8 +357,9 @@ function listItemFor(id) {
   return null;
 }
 
-/** 右栏改完名称/颜色/启用后，同步左栏那一行的展示（左栏本身不可编辑）。 */
+/** 右栏改完名称/颜色/启用后，同步标识预览和左栏展示。 */
 function updateListItem(rule) {
+  previewRefresh?.();
   const item = listItemFor(rule.id);
   if (!item) return;
 
@@ -1203,7 +1204,7 @@ function createMarkerPreview(rule) {
           schematicText,
           schematicNameplateSize,
           schematicFontSize,
-          schematicCornerLimits
+          { ...schematicCornerLimits, style: spec.nameplate.style }
         )
       );
       element.style.opacity = String(spec.nameplate.opacity / 100);
@@ -1306,9 +1307,16 @@ function createMarkerSection(rule) {
   // nameplate
   const nameplateBlock = document.createElement('div');
   nameplateBlock.className = 'marker-block';
-  const nameplateLabel = document.createElement('span');
-  nameplateLabel.className = 'block-label';
-  nameplateLabel.textContent = '组名标识（四个角为斜向）';
+  const nameplateLabel = document.createElement('label');
+  nameplateLabel.className = 'field';
+  const styleSelect = document.createElement('select');
+  styleSelect.append(new Option('四角斜带', 'diagonal'), new Option('横向标签', 'horizontal'));
+  styleSelect.value = spec.nameplate.style;
+  styleSelect.addEventListener('change', () => {
+    spec.nameplate.style = styleSelect.value;
+    commit();
+  });
+  nameplateLabel.append('组名标识样式', styleSelect);
   const nameplateChecks = document.createElement('div');
   nameplateChecks.className = 'checks nameplate-checks';
   const positionNames = {
@@ -1515,7 +1523,6 @@ function renderDetail() {
   nameInput.addEventListener('input', () => {
     rule.name = nameInput.value;
     updateListItem(rule);
-    if (previewRefresh) previewRefresh();
   });
   nameLabel.append(nameInput);
 
