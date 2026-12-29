@@ -73,8 +73,7 @@ async function flushWindowOrder() {
   orderWindows.clear();
   if (!windows.length) return;
   const { config } = await Store.loadConfig();
-  if (!config.groupsFirst) return;
-  for (const windowId of windows) await orderGroups({ windowId });
+  for (const windowId of windows) await orderGroups({ windowId, nameplateOnly: !config.groupsFirst });
 }
 
 async function orderGroups(options = {}) {
@@ -113,7 +112,7 @@ function automaticGroupsNamed(results, windowId, title) {
 }
 
 const DEBOUNCE_MS = 50;
-const IGNORED_PREFIXES = ['about:', 'moz-extension:', 'chrome:', 'resource:', 'view-source:'];
+const IGNORED_PREFIXES = ['about:', 'moz-extension:', 'chrome-extension:', 'chrome:', 'resource:', 'view-source:'];
 
 /** tabId -> 事件项，合并最新状态与分组变化标记。 */
 const pending = new Map();

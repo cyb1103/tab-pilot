@@ -1,4 +1,5 @@
 import browser from '../platform/browser.js';
+import { isNameplate } from './workspaces.js';
 
 /** 整组前移，不调用 tabs.move，避免 Firefox 将游离标签并入相邻分组。 */
 export async function groupsFirst(options = {}) {
@@ -20,10 +21,26 @@ export async function groupsFirst(options = {}) {
       groups.get(tab.groupId).push(tab);
     }
     let index = sorted.filter(tab => tab.pinned).length;
+    // 铭牌单独占首位；混入用户标签的组仍按普通组处理。
+    const marker = sorted.find(isNameplate);
+    const moveMarker = marker && groups.get(marker.groupId)?.length === 1 && marker.index !== index;
+    if (moveMarker) {
+      try {
+        await browser.tabGroups.move(marker.groupId, { windowId, index });
+        result.moved++;
+      } catch {
+        result.failed++;
+        continue;
+      }
+      groups.delete(marker.groupId);
+      index++;
+    }
+    if (options.nameplateOnly) continue;
     for (const [groupId, members] of groups) {
       if (options.shouldDeferWindow?.(windowId)) break;
       // 前面的组只会向左移动，不影响后面尚未处理的组的起始位置。
-      if (members[0].index !== index) {
+      const shifted = moveMarker && members[0].index < marker.index;
+      if (members[0].index + (shifted ? 1 : 0) !== index) {
         try {
           await browser.tabGroups.move(groupId, { windowId, index });
           result.moved += members.length;
