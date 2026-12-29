@@ -614,7 +614,10 @@
     background: var(--card-bg);
     box-shadow: var(--card-shadow);
   }
-  .title-rule-card > .field {
+  .title-condition { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .title-condition > .field { flex: 1 1 260px; min-width: 0; }
+  .title-condition > .check { font-size: 12.5px; }
+  .title-rule-card .field {
     display: grid;
     grid-template-columns: 100px minmax(0, 1fr);
     align-items: center;
@@ -666,7 +669,7 @@
     box-shadow: none;
     transform: none;
   }
-  .title-rule-card > .field[hidden],
+  .title-rule-card > [hidden],
   .title-rule-head > [hidden] { display: none; }
   .title-rule-desc:focus { outline: none; border-bottom-color: var(--accent); }
   .title-rule-head .icon-button {
