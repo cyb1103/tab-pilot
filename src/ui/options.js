@@ -11,6 +11,7 @@ import { normalizeTabGroup } from '../core/tab-group.js';
 import browser from '../platform/browser.js';
 import { createIcon } from './icons.js';
 import { rulesFromGroups } from '../core/rules-from-groups.js';
+import { websitePattern } from '../core/manual-group-rule.js';
 import { reorderRules } from '../core/reorder-rules.js';
 import { createRuleDrag } from './rule-drag.js';
 import packageInfo from '../../package.json' with { type: 'json' };
@@ -410,8 +411,15 @@ function openAddRuleMenu(last = false) {
   (last ? els.rulesFromWindow : els.addBlankRule).focus();
 }
 
-async function addRulesFromWindow() {
-  if (busy) return;
+async function addRulesFromWindow(tabId = null) {
+  if (busy) {
+    setStatus('warn', '配置页正在处理其他操作，请稍后重试。');
+    return;
+  }
+  if (externalConfigChanged) {
+    setStatus('warn', '配置已在其他窗口更新，请先放弃修改并重新读取，再进行保存。');
+    return;
+  }
   closeMenus();
   busy = true;
   syncDirtyState();
@@ -421,9 +429,16 @@ async function addRulesFromWindow() {
       browser.tabGroups.query({ windowId: currentWindow.id }),
       browser.tabs.query({ windowId: currentWindow.id })
     ]);
-    const generated = rulesFromGroups(state.rules, groups, tabs, currentWindow.id, newRuleId);
+    const target = tabs.find(tab => tab.id === tabId);
+    if (tabId !== null && !websitePattern(target?.url)) {
+      setStatus('warn', '目标标签页已关闭、移出当前窗口或不支持生成规则。');
+      return;
+    }
+    const generated = rulesFromGroups(state.rules, groups, tabs, currentWindow.id, newRuleId,
+      target && { ...target, color: Store.colorForIndex(state.rules.length) });
     if (!generated.length) {
-      setStatus('info', t('当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。'));
+      setStatus('info', target ? '已有同名规则组或目标群组不可用，未生成草稿。'
+        : '当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。');
       return;
     }
     const checked = Store.validateConfig({ ...Store.DEFAULT_CONFIG, rules: generated });
@@ -436,13 +451,22 @@ async function addRulesFromWindow() {
     persistSelected();
     renderList();
     renderDetail();
-    setStatus('info', t('已从当前窗口创建 {count} 个规则组，请保存并应用后生效。').replace('{count}', String(generated.length)));
+    listItemFor(state.selectedId)?.scrollIntoView({ block: 'nearest' });
+    setStatus('info', target ? '已生成规则草稿，点击「保存并应用」后生效。'
+      : t('已从当前窗口创建 {count} 个规则组，请保存并应用后生效。').replace('{count}', String(generated.length)));
   } catch (err) {
     setStatus('error', t('从当前窗口创建规则组失败。'), [String(err)]);
   } finally {
     busy = false;
     syncDirtyState();
   }
+}
+
+function readDraftRequest() {
+  const match = /^#draft=(\d+)$/.exec(location.hash);
+  if (!match) return;
+  history.replaceState(null, '', location.pathname);
+  return addRulesFromWindow(Number(match[1]));
 }
 
 function addRule() {
@@ -2557,7 +2581,7 @@ els.addRule.addEventListener('click', (event) => {
   else closeAddRuleMenu();
 });
 els.addBlankRule.addEventListener('click', addRule);
-els.rulesFromWindow.addEventListener('click', addRulesFromWindow);
+els.rulesFromWindow.addEventListener('click', () => addRulesFromWindow());
 els.addRule.addEventListener('keydown', event => {
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
@@ -2631,4 +2655,8 @@ document.addEventListener('keydown', (event) => {
 els.version.textContent = `v${packageInfo.version}`;
 load()
   .then(() => syncPermissionState())
+  .then(() => {
+    window.addEventListener('hashchange', readDraftRequest);
+    return readDraftRequest();
+  })
   .catch((err) => setStatus('error', `读取配置失败：${String(err)}`));

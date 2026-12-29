@@ -147,6 +147,10 @@ const EN = {
   '当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。': 'No tab groups to create rules from in this window: matching rules already exist, or the groups have no supported websites.',
   '从当前窗口创建规则组失败。': 'Could not create rule groups from this window.',
   '已从当前窗口创建 {count} 个规则组，请保存并应用后生效。': 'Created {count} rule groups from this window. Save and apply to activate them.',
+  '配置页正在处理其他操作，请稍后重试。': 'Settings are busy. Please try again shortly.',
+  '目标标签页已关闭、移出当前窗口或不支持生成规则。': 'The selected tab was closed, moved to another window, or has an unsupported URL.',
+  '已有同名规则组或目标群组不可用，未生成草稿。': 'A rule group with this name already exists or the tab group is unavailable. No draft was created.',
+  '已生成规则草稿，点击「保存并应用」后生效。': 'Rule draft created. Choose “Save & apply” to activate it.',
 
   '拖拽调整规则顺序，保存后生效': 'Drag to reorder rules; save to apply',
   '追加导入…': 'Append import…',
