@@ -1,5 +1,6 @@
 import { normalizeTabGroup, tabGroupEnabled } from '../core/tab-group.js';
 import browser from '../platform/browser.js';
+import { isNameplateGroup } from './workspaces.js';
 import { colorOf } from '../core/group-colors.js';
 import { countMatchingTabs } from '../core/rules.js';
 import { markAutomaticGrouping, clearAutomaticGrouping, finishAutomaticGrouping } from '../core/manual-group-rule.js';
@@ -7,7 +8,7 @@ import { markAutomaticGrouping, clearAutomaticGrouping, finishAutomaticGrouping 
 /**
  * LogicTab 动作执行层
  *
- * 这是唯一直接调用 browser.tabs.group / browser.tabGroups.* 的层，
+ * 规则归组在这里调用 browser.tabs.group / browser.tabGroups.*，
  * 规则引擎只产出“命中了哪条规则”，不关心浏览器 API。
  *
  * 一条规则对应一个分组，规则仅决定 name / color，不声明折叠状态。
@@ -16,9 +17,8 @@ function nameOf(rule) {
   return rule && typeof rule.name === 'string' ? rule.name : '';
 }
 
-async function findGroupByTitle(windowId, title) {
-  const groups = await browser.tabGroups.query({ windowId });
-  return groups.find((group) => group.title === title) || null;
+function findGroupByTitle(groups, title, tabs) {
+  return groups.find(group => group.title === title && !isNameplateGroup(tabs, group.id)) || null;
 }
 
 /** 名称/颜色只更新差异字段；折叠单独在实际入组后处理。 */
@@ -54,10 +54,11 @@ async function applyRule(rule, tab, companions, options = {}) {
   }
 
   const windowId = tab.windowId;
-  const existing = await findGroupByTitle(windowId, groupName);
+  const groups = await browser.tabGroups.query({ windowId });
 
   // 读取最新成员，避免同批阈值处理或延迟事件使用旧快照重复触发折叠。
   const currentTabs = await browser.tabs.query({ windowId });
+  const existing = findGroupByTitle(groups, groupName, currentTabs);
   const current = currentTabs.find(item => item.id === tab.id);
   if (!current) return { ok: true, skipped: true, reason: 'tab-gone', tabIds: [] };
   if (current.pinned) return { ok: true, skipped: true, reason: 'pinned-tab', tabIds: [] };
