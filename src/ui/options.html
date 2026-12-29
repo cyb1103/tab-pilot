@@ -305,6 +305,15 @@
   .group-item.selected { background: var(--panel-strong); box-shadow: inset 2px 0 0 var(--accent); }
   .group-item.invalid { box-shadow: inset 2px 0 0 var(--error); background: transparent; }
   .group-item.disabled .group-name { color: var(--muted); text-decoration: line-through; }
+  .group-unsaved {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 10%, transparent);
+    font-size: 12px;
+    font-weight: 600;
+  }
   .group-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
   .group-row .swatch {
     flex: none;

@@ -74,6 +74,7 @@ const UNSAVED_EXPORT_HINT = '有未保存的修改，请先「保存并应用」
 
 let state = { clickAction: Store.DEFAULT_CLICK_ACTION, language: 'auto', groupsFirst: true, autoUpdateGroupRules: true, showActionResult: true, rules: [], selectedId: null };
 let savedSnapshot = '';
+let savedRules = new Map();
 let externalConfigChanged = false;
 let busy = false;
 let previewRefresh = null;
@@ -105,7 +106,12 @@ function snapshot() {
     customColorThemes: state.customColorThemes,
     globalTitleRule: state.globalTitle?.titleRule,
     rules: state.rules
-  });
+  }, snapshotValue);
+}
+
+function snapshotValue(key, value) {
+  // 页内标识只看勾选了哪些边和位置，忽略取消后重新勾选造成的次序变化。
+  return (key === 'sides' || key === 'positions') && Array.isArray(value) ? value.toSorted() : value;
 }
 
 function selectedRule() {
@@ -198,6 +204,10 @@ function selectGlobal(id = GLOBAL_ID) {
   renderDetail();
 }
 
+function ruleChanged(rule) {
+  return savedRules.get(rule.id) !== JSON.stringify(rule, snapshotValue);
+}
+
 function renderList() {
   els.globalList.textContent = '';
   els.globalList.append(createGlobalListItem(), createGlobalListItem(GLOBAL_TITLE_ID, '标签页名规则'));
@@ -215,6 +225,9 @@ function renderList() {
     return;
   }
 
+  // 只在列表重建时按 id 建索引，编辑时只需比较当前组。
+  const baseline = savedSnapshot ? JSON.parse(savedSnapshot).rules : [];
+  savedRules = new Map(baseline.map(rule => [rule.id, JSON.stringify(rule)]));
   state.rules.forEach((rule, index) => {
     const item = document.createElement('li');
     item.className = 'group-item';
@@ -238,6 +251,11 @@ function renderList() {
     name.textContent = rule.name || t('未命名规则组');
     name.title = rule.name || t('未命名规则组');
 
+    const unsaved = document.createElement('span');
+    unsaved.className = 'group-unsaved';
+    unsaved.textContent = '未保存';
+    unsaved.hidden = !ruleChanged(rule);
+
     // 只读的 iOS 风格拨杆：表示启用状态，切换在右栏
     const stateSwitch = document.createElement('span');
     stateSwitch.className = 'switch-ui';
@@ -260,7 +278,7 @@ function renderList() {
       toggleMenu(rule.id);
     });
 
-    row.append(swatch, name, stateSwitch, menuToggle);
+    row.append(swatch, name, unsaved, stateSwitch, menuToggle);
 
     const menu = document.createElement('div');
     menu.className = 'group-menu';
@@ -431,7 +449,7 @@ async function addRulesFromWindow() {
       setStatus('error', t('从当前窗口创建规则组失败。'), checked.errors);
       return;
     }
-    state.rules.push(...generated);
+    state.rules.push(...generated.map(editableRule));
     state.selectedId = generated[0].id;
     persistSelected();
     renderList();
@@ -893,6 +911,7 @@ function createTitleRuleSection(rule) {
         spec.testCases.splice(index, 1);
         renderTestCases();
         applyI18n(testInputs);
+        syncDirtyState();
       });
       line.append(title, url, remove);
       testInputs.append(line);
@@ -907,6 +926,7 @@ function createTitleRuleSection(rule) {
     spec.testCases.push({ title: '', url: '' });
     renderTestCases();
     applyI18n(testInputs);
+    syncDirtyState();
   });
 
   const testButton = document.createElement('button');
@@ -2124,7 +2144,10 @@ function normalizeAllPatterns() {
     if (JSON.stringify(before) !== JSON.stringify(expanded)) changed = true;
     rule.patterns = expanded.length > 0 ? expanded : [''];
   }
-  if (changed && selectedRule()) renderDetail();
+  if (changed) {
+    renderList();
+    if (selectedRule()) renderDetail();
+  }
   return changed;
 }
 
@@ -2193,6 +2216,7 @@ async function persist(label) {
     return false;
   }
 
+  const pendingSnapshot = snapshot();
   const result = await Store.saveConfig(config);
   if (result.ok !== true) {
     setStatus('error', `${label}失败，请修正以下问题：`, result.errors);
@@ -2201,9 +2225,8 @@ async function persist(label) {
   }
 
   markInvalid([]);
-  savedSnapshot = snapshot();
-  // 保存后回到“无未保存修改”：保存 / 放弃修改 / 导出都应变回不可用
-  syncDirtyState();
+  savedSnapshot = pendingSnapshot;
+  renderList();
 
   const stats = await sendSync();
   const summary = stats && typeof stats.grouped === 'number'
@@ -2236,6 +2259,8 @@ async function save() {
  */
 function syncDirtyState() {
   const dirty = snapshot() !== savedSnapshot;
+  const unsaved = els.list?.querySelector('.group-item.selected .group-unsaved');
+  if (unsaved) unsaved.hidden = !ruleChanged(selectedRule());
   els.addRule.disabled = busy;
   els.save.disabled = busy || !dirty;
   els.reload.disabled = busy || !dirty;
@@ -2298,6 +2323,9 @@ function exportToFile() {
 function editableRule(rule) {
   return {
     ...rule,
+    enabled: rule.enabled !== false,
+    color: Store.colorOf(rule),
+    note: rule.note ?? '',
     patterns: Array.isArray(rule.patterns) ? rule.patterns.slice() : [''],
     tabGroup: normalizeTabGroup(rule),
     marker: Marker.normalizeMarker(rule),
@@ -2382,9 +2410,9 @@ async function appendFromText(text, label, reportIssue = setStatus) {
     applyConfig(result.config);
     state.selectedId = state.rules[count].id;
     persistSelected();
+    savedSnapshot = snapshot();
     renderList();
     renderDetail();
-    savedSnapshot = snapshot();
     const stats = await sendSync();
     if (stats) setStatus('ok', `${t('追加导入成功，已保存并应用。')}\n${t('已在标签页群组内的标签页默认不会被移动，可通过弹出菜单中“按规则重新分组”进行强制分组。')}`);
     else setStatus('warn', t('追加导入已保存，但同步失败，请稍后重试。'));
