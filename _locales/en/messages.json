@@ -13,5 +13,8 @@
   },
   "quickRenameMenu": {
     "message": "Rename tab…"
+  },
+  "ruleDraftMenu": {
+    "message": "Create rule draft…"
   }
 }

@@ -142,6 +142,11 @@ const EN = {
   '规则已保存；页面暂时无法应用，请确认网站访问权限并刷新页面。': 'Rule saved, but it could not be applied. Check website access permissions and reload the page.',
   '无法读取目标页面，请关闭窗口后重新操作。': 'Could not read the target page. Close this window and try again.',
 
+  '配置页正在处理其他操作，请稍后重试。': 'Settings are busy. Please try again shortly.',
+  '目标标签页已关闭、移出当前窗口或不支持生成规则。': 'The selected tab was closed, moved to another window, or has an unsupported URL.',
+  '已有同名规则组或目标群组不可用，未生成草稿。': 'A rule group with this name already exists or the tab group is unavailable. No draft was created.',
+  '已生成规则草稿，点击「保存并应用」后生效。': 'Rule draft created. Choose “Save & apply” to activate it.',
+
   '新建空白规则': 'New blank rule',
   '基于现有标签页群组创建': 'Create from existing tab groups',
   '当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。': 'No tab groups to create rules from in this window: matching rules already exist, or the groups have no supported websites.',

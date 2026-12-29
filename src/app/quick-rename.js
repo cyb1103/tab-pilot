@@ -1,4 +1,5 @@
 import { addQuickRename, quickRenamePattern, quickRenameContext, hasQuickRenameEntry, removeQuickRename } from '../core/quick-rename.js';
+import { registerTabMenu } from './toolbar-menu.js';
 
 const MENU_ID = 'logictab-quick-rename';
 const PAGE = 'src/ui/popup.html';
@@ -16,28 +17,15 @@ export function registerQuickRename(api, store, onError = () => {}) {
     } catch { /* 重载或未注入的页面只能使用浏览器提供的当前标题。 */ }
     return tab.title || '';
   };
-  const menus = api.menus || api.contextMenus;
-  if (menus) {
-    api.runtime.onInstalled.addListener(async () => {
-      try {
-        await menus.remove(MENU_ID).catch(() => {});
-        menus.create({ id: MENU_ID, title: api.i18n.getMessage('quickRenameMenu'),
-          contexts: ['tab'], documentUrlPatterns: ['http://*/*', 'https://*/*'] }, () => {
-          if (api.runtime.lastError) onError(api.runtime.lastError.message);
-        });
-      } catch (err) { onError(String(err)); }
+  registerTabMenu(api, MENU_ID, 'quickRenameMenu', async tab => {
+    await serial(async () => {
+      const requests = await readRequests();
+      requests[tab.windowId] = { tabId: tab.id, windowId: tab.windowId, url: tab.url };
+      await api.storage.local.set({ [REQUESTS_KEY]: requests });
     });
-    menus.onClicked.addListener((info, tab) => {
-      if (info.menuItemId !== MENU_ID || !Number.isInteger(tab?.id) || !Number.isInteger(tab?.windowId)) return;
-      try { quickRenamePattern(tab.url); } catch { return; }
-      return serial(async () => {
-        const requests = await readRequests();
-        requests[tab.windowId] = { tabId: tab.id, windowId: tab.windowId, url: tab.url };
-        await api.storage.local.set({ [REQUESTS_KEY]: requests });
-      }).then(() => api.action.openPopup({ windowId: tab.windowId })).catch(err => onError(String(err)));
-      // 不支持后台 openPopup 的旧浏览器仍可点击图标读取已保存的请求。
-    });
-  }
+    // 不支持后台 openPopup 的旧浏览器仍可点击图标读取已保存的请求。
+    await api.action.openPopup({ windowId: tab.windowId });
+  }, onError);
   const pending = async windowId => {
     const requests = await readRequests();
     const request = requests[windowId];

@@ -2,7 +2,7 @@ import { websitePattern } from './manual-group-rule.js';
 import { colorOf } from './group-colors.js';
 
 /** 从指定窗口的原生分组生成草稿；已有同名规则（含停用规则）保持不变。 */
-export function rulesFromGroups(existing, groups, tabs, windowId, createId) {
+export function rulesFromGroups(existing, groups, tabs, windowId, createId, target = null) {
   const existingNames = new Set(existing.map(rule => rule.name.trim()));
   const ids = new Set(existing.map(rule => rule.id));
   const members = new Map();
@@ -12,8 +12,20 @@ export function rulesFromGroups(existing, groups, tabs, windowId, createId) {
     members.get(tab.groupId).push(tab);
   }
   const drafts = new Map();
-  const scoped = groups.filter(group => group.windowId === windowId)
+  let scoped = groups.filter(group => group.windowId === windowId)
     .slice().sort((a,b) => (members.get(a.id)?.[0]?.index ?? Infinity) - (members.get(b.id)?.[0]?.index ?? Infinity));
+  if (target) {
+    if (target.windowId !== windowId || !websitePattern(target.url)) return [];
+    const host = new URL(target.url).host;
+    if (target.groupId >= 0) {
+      const group = scoped.find(item => item.id === target.groupId);
+      if (!group) return [];
+      scoped = [{ ...group, title: group.title?.trim() || host }];
+    } else {
+      members.set(-1, [target]);
+      scoped = [{ id: -1, title: host, color: target.color }];
+    }
+  }
   for (const group of scoped) {
     const name = (group.title || '').trim();
     if (!name || existingNames.has(name)) continue;
